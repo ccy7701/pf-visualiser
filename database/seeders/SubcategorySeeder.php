@@ -19,7 +19,7 @@ class SubcategorySeeder extends Seeder
                 'IT Product' => ['Hardware', 'Accessories', 'Software', 'Peripherals', 'Devices', 'Maintenance'],
                 'Prepaid Reload' => ['KK Parking', 'Maxis Hotlink', 'Digi', 'XOX', 'Celcom'],
                 'Transportation' => ['Accessories', 'Fuel', 'Maintenance', 'Parking', 'Public Transport', 'Car', 'Grab/Taxi'],
-                'Apparel' => ['Bags', 'Clothing', 'Fashion', 'Shoes', 'Laundry', 'Accessories'],
+                'Apparel' => ['Bags', 'Clothing', 'Fashion', 'Shoes', 'Laundry', 'Accessories', 'Services'],
                 'Books and Stationery' => ['Books', 'Stationery'],
                 'Fees' => ['Banking', 'University', 'Utility'],
                 'Subscriptions' => ['ChatGPT', 'Deepseek', 'GitHub Copilot', 'Google', 'Spotify', 'YouTube', 'Others'],

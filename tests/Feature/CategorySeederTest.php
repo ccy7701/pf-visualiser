@@ -52,6 +52,15 @@ class CategorySeederTest extends TestCase
             Subcategory::query()->where('category_id', $foodId)->where('name', 'Lunch')->count(),
         );
 
+        $apparelId = (int) Category::query()
+            ->where('name', 'Apparel')
+            ->where('type', 'expense')
+            ->value('id');
+        $this->assertDatabaseHas('subcategories', [
+            'category_id' => $apparelId,
+            'name' => 'Services',
+        ]);
+
         $interestId = (int) Category::query()
             ->where('name', 'Interest')
             ->where('type', 'income')
