@@ -24,7 +24,7 @@ class SubcategorySeeder extends Seeder
                 'Fees' => ['Banking', 'University', 'Utility'],
                 'Subscriptions' => ['ChatGPT', 'Deepseek', 'GitHub Copilot', 'Google', 'Spotify', 'YouTube', 'Others'],
                 'Entertainment' => ['Collectibles', 'Experiences', 'Events', 'Music', 'Physical Games and Toys', 'Video Games', 'Lottery', 'Others'],
-                'Gifts and Giving' => ['Donations', 'Souvenir'],
+                'Gifts and Giving' => ['Donations', 'Souvenir', 'Food Items'],
                 'Travel' => ['Vietnam 2025', 'KL-SAIA 2026'],
                 'Payments' => ['BNPL'],
                 'Special Projects' => ['Project Firelight', 'Project Silicon', 'Money Pool', 'Snacktime'],
