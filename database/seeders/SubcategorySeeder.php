@@ -26,7 +26,7 @@ class SubcategorySeeder extends Seeder
                 'Entertainment' => ['Collectibles', 'Experiences', 'Events', 'Music', 'Physical Games and Toys', 'Video Games', 'Lottery', 'Others'],
                 'Gifts and Giving' => ['Donations', 'Souvenir', 'Food Items'],
                 'Travel' => ['Vietnam 2025', 'KL-SAIA 2026'],
-                'Payments' => ['BNPL'],
+                'Payments' => ['BNPL', 'PTPTN Repayment'],
                 'Special Projects' => ['Project Firelight', 'Project Silicon', 'Money Pool', 'Snacktime'],
             ],
             'income' => [
