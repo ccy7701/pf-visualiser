@@ -10,6 +10,29 @@ class HistoryModuleTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_history_window_accepts_one_to_twenty_four_months(): void
+    {
+        foreach ([1, 15, 16, 24] as $count) {
+            $this->getJson(route('history.months', [
+                'latest_month' => '2026-06',
+                'month_count' => $count,
+            ]))->assertOk()
+                ->assertJsonCount($count, 'months')
+                ->assertJsonPath('months.'.($count - 1).'.month', '2026-06');
+        }
+
+        $this->getJson(route('history.months', [
+            'latest_month' => '2026-06',
+            'month_count' => 24,
+        ]))->assertJsonPath('months.0.month', '2024-07');
+
+        foreach ([0, 25, 1.5, 'invalid'] as $count) {
+            $this->getJson(route('history.months', ['month_count' => $count]))
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('month_count');
+        }
+    }
+
     public function test_history_page_loads_saves_and_returns_month_window(): void
     {
         $food = Category::query()->create(['name' => 'Food', 'type' => 'expense']);

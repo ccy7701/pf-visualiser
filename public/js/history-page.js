@@ -2,6 +2,7 @@
     const config = window.historyConfig || {};
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     const money = new Intl.NumberFormat('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const wholeNumber = new Intl.NumberFormat('en-MY', { maximumFractionDigits: 0 });
     const monthLabelFormatter = new Intl.DateTimeFormat('en-MY', { month: 'short', year: 'numeric' });
 
     const expenseCategories = config.expenseCategories || [];
@@ -12,6 +13,7 @@
     let incomeExpenseChart = null;
     let expenseCategoryTrendChart = null;
     let months = [];
+    let monthCount = 13;
     let selectedMonth = config.latestMonth || '';
     let activeHistoryVisualisation = 'coh';
     let counterSnapshot = null;
@@ -407,6 +409,16 @@
         return options;
     }
 
+    function formatAxisMonth(month) {
+        return months.length >= 15
+            ? `${month.slice(5, 7)}/${month.slice(2, 4)}`
+            : formatMonthLabel(month);
+    }
+
+    function formatAxisValue(value) {
+        return (months.length >= 15 ? wholeNumber : money).format(value);
+    }
+
     function createHistoryAxisLabelPlugin(id, linesForRow) {
         return {
             id,
@@ -423,7 +435,8 @@
                 ctx.textBaseline = 'top';
 
                 xScale.ticks.forEach((_tick, index) => {
-                    const row = months[index];
+                    const rowIndex = xScale.ticks[index].value;
+                    const row = months[rowIndex];
                     if (!row) {
                         return;
                     }
@@ -478,13 +491,13 @@
             plugins: [
                 createHistoryAxisLabelPlugin('historyCohLabels', (row) => {
                     const lines = [
-                        { text: formatMonthLabel(row.month), color: '#212529' },
-                        { text: money.format(balanceTotalForRow(row)), color: '#0d6efd' },
+                        { text: formatAxisMonth(row.month), color: '#212529' },
+                        { text: formatAxisValue(balanceTotalForRow(row)), color: '#0d6efd' },
                     ];
                     const accruedBalance = currentAccruedBalanceForRow(row);
 
                     if (accruedBalance !== null) {
-                        lines.push({ text: money.format(accruedBalance), color: '#198754' });
+                        lines.push({ text: formatAxisValue(accruedBalance), color: '#198754' });
                     }
 
                     return lines;
@@ -553,7 +566,7 @@
             options,
             plugins: [
                 createHistoryAxisLabelPlugin('historyCohBreakdownLabels', (row) => [
-                    { text: formatMonthLabel(row.month), color: '#212529' },
+                    { text: formatAxisMonth(row.month), color: '#212529' },
                 ]),
             ],
         });
@@ -599,9 +612,9 @@
             options,
             plugins: [
                 createHistoryAxisLabelPlugin('historyIncomeExpenseLabels', (row) => [
-                    { text: formatMonthLabel(row.month), color: '#212529' },
-                    { text: money.format(toNumber(row.total_income, 0)), color: '#198754' },
-                    { text: money.format(toNumber(row.total_expenses, 0)), color: '#dc3545' },
+                    { text: formatAxisMonth(row.month), color: '#212529' },
+                    { text: formatAxisValue(toNumber(row.total_income, 0)), color: '#198754' },
+                    { text: formatAxisValue(toNumber(row.total_expenses, 0)), color: '#dc3545' },
                 ]),
             ],
         });
@@ -733,8 +746,8 @@
             options,
             plugins: [
                 createHistoryAxisLabelPlugin('historyExpenseCategoryTrendLabels', (row) => [
-                    { text: formatMonthLabel(row.month), color: '#212529' },
-                    { text: money.format(expenseCategoryAmountForRow(row, categoryId)), color: '#dc3545' },
+                    { text: formatAxisMonth(row.month), color: '#212529' },
+                    { text: formatAxisValue(expenseCategoryAmountForRow(row, categoryId)), color: '#dc3545' },
                 ]),
             ],
         });
@@ -756,6 +769,7 @@
         document.getElementById('currentAccrualControls')?.classList.toggle('d-none', activeHistoryVisualisation !== 'coh');
         document.getElementById('expenseWaffleValueControls')?.classList.toggle('d-none', activeHistoryVisualisation !== 'expense-category');
         document.getElementById('expenseCategoryTrendControls')?.classList.toggle('d-none', activeHistoryVisualisation !== 'expense-category-trend');
+        document.getElementById('historyMonthCountControls')?.classList.toggle('d-none', activeHistoryVisualisation === 'expense-category');
     }
 
     function renderActiveVisualisation() {
@@ -787,6 +801,7 @@
     async function loadMonths(latestMonth) {
         const url = new URL(config.monthsEndpoint, window.location.origin);
         url.searchParams.set('latest_month', latestMonth);
+        url.searchParams.set('month_count', monthCount);
 
         const response = await fetch(url.toString());
         if (!response.ok) {
@@ -930,6 +945,17 @@
         initMonthPicker();
         initBalanceTotalInputs();
         initCurrentAccrualOverlayToggle();
+
+        document.getElementById('historyMonthCount')?.addEventListener('change', (event) => {
+            const input = event.target;
+            if (!input.checkValidity()) {
+                input.reportValidity();
+                return;
+            }
+            monthCount = Number(input.value);
+            loadMonths(months[months.length - 1]?.month || selectedMonth)
+                .catch((error) => setStatus(error.message, true));
+        });
 
         document.getElementById('previousWindowBtn')?.addEventListener('click', () => {
             const latestMonth = shiftMonth(months[months.length - 1]?.month || selectedMonth, -1);

@@ -12,7 +12,7 @@ Related high-level project specification: `overview.md`
 
 `history` is a historical trend visualisation module for month-by-month personal finance tracking.
 
-The system visualises a rolling 13-month window of historical values for:
+The system visualises a rolling month window (13 months by default, configurable from 1 to 24) of historical values for:
 
 * Cash on Hand (COH)
 * Emergency Liquidity Reserve (ELR)
@@ -114,7 +114,7 @@ The layout collapses responsively at narrower viewport widths.
 
 ### 3.2 Month Window
 
-The system shall display a 13-month historical window.
+The system shall display a historical window of 1 to 24 months, defaulting to 13. The Visualisation panel shall provide a manual month-count input.
 
 Display order:
 
@@ -185,7 +185,7 @@ The visualisation selector shall provide:
 * **Expense Category Grid**: 10x10 square waffle chart for the selected month
 * **Expense Category Trend**: line graph of one selected expense category over time
 
-The visualisation shall use the 13-month window described in section 3.2.
+The visualisation shall use the configurable month window described in section 3.2. All x-axis labels shall remain horizontal. At 15 months and above, month labels shall use MM/YY format and numeric labels shall be rounded to the nearest whole number for every point.
 
 TFP Trend rules:
 
@@ -224,7 +224,7 @@ Expense-category trend rules:
 
 * provide a category dropdown populated from the same expense categories as Monthly Inputs
 * display the dropdown only while the expense-category trend view is active
-* plot the selected category's monthly expense amount across the active 13-month window
+* plot the selected category's monthly expense amount across the active month window
 * render straight line segments between points
 * display month label and category amount below the x-axis
 
@@ -250,7 +250,7 @@ Month selection shall automatically load the currently saved values for that mon
 
 ### 4.1 Historical Window Resolution
 
-The system resolves the visible month range as 13 consecutive months ending at the selected latest month.
+The system resolves the visible month range as the requested number of consecutive months (13 by default) ending at the selected latest month.
 
 If no latest month is selected, the latest month defaults to the current calendar month.
 
@@ -385,7 +385,7 @@ The view also receives the active theme.
 
 ### 6.3 Month Data Response
 
-`GET /history/months` returns 13-month history data for the requested latest month.
+`GET /history/months` accepts an optional integer `month_count` from 1 to 24 (default 13) and returns history data for the requested latest month.
 
 Response fields:
 

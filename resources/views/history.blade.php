@@ -127,6 +127,10 @@
                             <div class="small text-secondary fw-normal"><span id="historyVisualisationSubtitleLabel">Latest:</span> <span id="latestMonthDisplay">-</span></div>
                         </div>
                         <div class="history-visualisation-actions">
+                            <div id="historyMonthCountControls" class="d-flex align-items-center gap-2">
+                                <label for="historyMonthCount" class="small fw-normal mb-0">Months</label>
+                                <input id="historyMonthCount" class="form-control form-control-sm" type="number" min="1" max="24" step="1" value="13" required style="width: 4.5rem;">
+                            </div>
                             <div id="currentAccrualControls" class="form-check history-current-accrual-toggle d-none">
                                 <input id="showCurrentAccrualOverlay" class="form-check-input" type="checkbox">
                                 <label class="form-check-label" for="showCurrentAccrualOverlay">Unpaid accrual</label>
@@ -154,10 +158,10 @@
                                     <option value="expense-category-trend">Expense Category Trend</option>
                                 </select>
                                 <div class="history-window-controls" aria-label="History month window controls">
-                                    <button id="previousWindowBtn" class="btn btn-outline-secondary btn-sm" type="button" aria-label="Show previous 13 months">
+                                    <button id="previousWindowBtn" class="btn btn-outline-secondary btn-sm" type="button" aria-label="Move history window back one month">
                                         <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
                                     </button>
-                                    <button id="nextWindowBtn" class="btn btn-outline-secondary btn-sm" type="button" aria-label="Show next 13 months">
+                                    <button id="nextWindowBtn" class="btn btn-outline-secondary btn-sm" type="button" aria-label="Move history window forward one month">
                                         <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
                                     </button>
                                 </div>

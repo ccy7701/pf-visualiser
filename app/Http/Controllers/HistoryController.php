@@ -27,12 +27,13 @@ class HistoryController extends Controller
     {
         $validated = validator($request->all(), [
             'latest_month' => ['nullable', 'regex:/^\d{4}-\d{2}$/'],
+            'month_count' => ['sometimes', 'integer', 'min:1', 'max:24'],
         ])->validate();
 
         $expenseCategories = $this->categories('expense');
         $incomeCategories = $this->categories('income');
         $latestMonth = $validated['latest_month'] ?? now()->format('Y-m');
-        $months = $this->visibleMonths($latestMonth);
+        $months = $this->visibleMonths($latestMonth, (int) ($validated['month_count'] ?? 13));
 
         $historyRows = HistoryMonth::query()
             ->whereIn('month', $months)
@@ -102,13 +103,12 @@ class HistoryController extends Controller
         return CategoryCatalog::forType($type);
     }
 
-    private function visibleMonths(string $latestMonth): array
+    private function visibleMonths(string $latestMonth, int $monthCount): array
     {
         $latest = CarbonImmutable::createFromFormat('Y-m-d', "{$latestMonth}-01")->startOfMonth();
 
-        return collect(range(12, 1))
+        return collect(range($monthCount - 1, 0))
             ->map(fn (int $offset): string => $latest->subMonths($offset)->format('Y-m'))
-            ->push($latest->format('Y-m'))
             ->values()
             ->all();
     }
