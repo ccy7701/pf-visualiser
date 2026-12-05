@@ -267,6 +267,7 @@
             period_status: document.getElementById('promptPeriodStatus')?.value || 'automatic',
             closing_coh: nullablePromptNumber('promptClosingCoh'),
             closing_elr: nullablePromptNumber('promptClosingElr'),
+            closing_ivp: nullablePromptNumber('promptClosingIvp'),
             closing_epf: nullablePromptNumber('promptClosingEpf'),
             additional_context: document.getElementById('promptAdditionalContext')?.value || '',
             questions: document.getElementById('promptQuestions')?.value || '',

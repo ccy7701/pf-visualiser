@@ -160,17 +160,21 @@
 
                                         <fieldset class="prompt-position-overrides mb-3">
                                             <legend class="form-label form-label-sm mb-1">Position overrides (optional)</legend>
-                                            <p class="text-secondary small mb-2">Useful for weekly balances that are not historically snapshotted. LFP and TFP are derived automatically.</p>
+                                            <p class="text-secondary small mb-2">Leave a field blank to use History. LFP, WBP, and TFP are calculated automatically.</p>
                                             <div class="row g-2">
-                                                <div class="col-md-4">
+                                                <div class="col-6">
                                                     <label for="promptClosingCoh" class="form-label form-label-sm">COH (RM)</label>
                                                     <input id="promptClosingCoh" class="form-control form-control-sm" type="number" step="0.01" placeholder="Automatic">
                                                 </div>
-                                                <div class="col-md-4">
+                                                <div class="col-6">
                                                     <label for="promptClosingElr" class="form-label form-label-sm">ELR (RM)</label>
                                                     <input id="promptClosingElr" class="form-control form-control-sm" type="number" min="0" step="0.01" placeholder="Automatic">
                                                 </div>
-                                                <div class="col-md-4">
+                                                <div class="col-6">
+                                                    <label for="promptClosingIvp" class="form-label form-label-sm">IVP (RM)</label>
+                                                    <input id="promptClosingIvp" class="form-control form-control-sm" type="number" min="0" step="0.01" placeholder="Automatic">
+                                                </div>
+                                                <div class="col-6">
                                                     <label for="promptClosingEpf" class="form-label form-label-sm">EPF (RM)</label>
                                                     <input id="promptClosingEpf" class="form-control form-control-sm" type="number" min="0" step="0.01" placeholder="Automatic">
                                                 </div>

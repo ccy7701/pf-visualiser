@@ -77,10 +77,12 @@ class PromptComposerService
             ?? ($history?->closing_coh !== null ? (float) $history->closing_coh : null);
         $elr = $this->positionOverride($input, 'closing_elr')
             ?? ($history?->closing_elr !== null ? (float) $history->closing_elr : null);
+        $ivp = $this->positionOverride($input, 'closing_ivp')
+            ?? ($history?->closing_ivp !== null ? (float) $history->closing_ivp : null);
         $epf = $this->positionOverride($input, 'closing_epf')
             ?? ($history?->closing_epf !== null ? (float) $history->closing_epf : null);
 
-        return $this->positionTotals($coh, $elr, $epf);
+        return $this->positionTotals($coh, $elr, $ivp, $epf);
     }
 
     private function previousMonthPositions(CarbonImmutable $end): ?array
@@ -96,6 +98,7 @@ class PromptComposerService
         return $this->positionTotals(
             (float) $history->closing_coh,
             $history->closing_elr !== null ? (float) $history->closing_elr : null,
+            $history->closing_ivp !== null ? (float) $history->closing_ivp : null,
             $history->closing_epf !== null ? (float) $history->closing_epf : null,
         );
     }
@@ -109,12 +112,13 @@ class PromptComposerService
         return round((float) $input[$key], 2);
     }
 
-    private function positionTotals(?float $coh, ?float $elr, ?float $epf): array
+    private function positionTotals(?float $coh, ?float $elr, ?float $ivp, ?float $epf): array
     {
         $lfp = $coh !== null && $elr !== null ? $coh + $elr : null;
+        $wbp = $ivp !== null && $epf !== null ? round($ivp + $epf, 2) : null;
         $tfp = $lfp !== null && $epf !== null ? $lfp + $epf : null;
 
-        return compact('coh', 'elr', 'epf', 'lfp', 'tfp');
+        return compact('coh', 'elr', 'ivp', 'epf', 'lfp', 'wbp', 'tfp');
     }
 
     private function formatPositions(array $positions): string
@@ -122,8 +126,10 @@ class PromptComposerService
         return collect([
             'COH' => $positions['coh'],
             'ELR' => $positions['elr'],
+            'IVP' => $positions['ivp'],
             'EPF' => $positions['epf'],
             'LFP' => $positions['lfp'],
+            'WBP' => $positions['wbp'],
             'TFP' => $positions['tfp'],
         ])->map(fn (?float $value, string $label): string => $value === null
             ? "{$label} not available"
@@ -141,9 +147,11 @@ class PromptComposerService
         $previousLabel = strtoupper($end->startOfMonth()->subMonth()->format('F Y'));
         $lines = collect([
             'TFP' => 'tfp',
+            'WBP' => 'wbp',
             'LFP' => 'lfp',
             'COH' => 'coh',
             'ELR' => 'elr',
+            'IVP' => 'ivp',
             'EPF' => 'epf',
         ])->map(function (string $key, string $label) use ($current, $previous): string {
             if ($current[$key] === null) {

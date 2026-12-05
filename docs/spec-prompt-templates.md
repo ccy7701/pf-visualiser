@@ -90,7 +90,7 @@ Template bodies support these placeholders:
 | `{{start_date}}` | Start date in `D/M/YYYY` form |
 | `{{end_date}}` | End date in `D/M/YYYY` form |
 | `{{month}}` | Month and year containing the period end |
-| `{{positions}}` | COH, ELR, EPF, derived LFP, and derived TFP |
+| `{{positions}}` | COH, ELR, IVP, EPF, and derived LFP, WBP, and TFP |
 | `{{positions_comparison}}` | End-month positions compared with the immediately preceding History month |
 | `{{expense_total}}` | Period expense total with two decimal places |
 | `{{expense_breakdown}}` | Non-BNPL expense category totals with optional subcategory totals, followed by a separate combined BNPL payment line when applicable |
@@ -119,11 +119,12 @@ Optional inputs:
 * period status: automatic, ongoing, or complete
 * COH override
 * ELR override
+* IVP override
 * EPF override
 * additional context
 * questions
 
-The end date must be on or after the start date. ELR and EPF overrides must be non-negative. COH may be negative.
+The end date must be on or after the start date. ELR, IVP, and EPF overrides must be non-negative. COH may be negative.
 
 Period status rules:
 
@@ -133,10 +134,11 @@ Period status rules:
 
 Monthly report introductions use status-only sentences (`is over`, `is still ongoing`, or `has not started yet`) because the month-end template supplies its own report instructions.
 
-LFP and TFP are always derived:
+LFP, WBP, and TFP are always derived:
 
 ```text
 LFP = COH + ELR
+WBP = IVP + EPF
 TFP = LFP + EPF
 ```
 
@@ -171,8 +173,7 @@ Position overrides have highest priority.
 
 Without overrides:
 
-* COH, ELR, and EPF all use the most recent History record at or before the period-end month
-* the three values always come from the same History record
+* COH, ELR, IVP, and EPF all use the same History record, the most recent one at or before the period-end month
 * Counter values are not used as position fallbacks
 
 If no applicable History record exists, unavailable values are reported as such. Weekly balances should be overridden when a value more precise than the applicable monthly History record is required.
@@ -182,9 +183,11 @@ Month comparison uses only the History record for the calendar month immediately
 Comparisons cover:
 
 * TFP
+* WBP
 * LFP
 * COH
 * ELR
+* IVP
 * EPF
 
 ---
@@ -230,6 +233,7 @@ Compose request fields:
 * `period_status` (optional: `automatic`, `ongoing`, or `complete`)
 * `closing_coh` (optional)
 * `closing_elr` (optional)
+* `closing_ivp` (optional)
 * `closing_epf` (optional)
 * `additional_context` (optional)
 * `questions` (optional)

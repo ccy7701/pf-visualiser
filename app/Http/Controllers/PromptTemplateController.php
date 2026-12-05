@@ -48,6 +48,7 @@ class PromptTemplateController extends Controller
             'period_status' => ['nullable', Rule::in(['automatic', 'ongoing', 'complete'])],
             'closing_coh' => ['nullable', 'numeric'],
             'closing_elr' => ['nullable', 'numeric', 'min:0'],
+            'closing_ivp' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
             'closing_epf' => ['nullable', 'numeric', 'min:0'],
             'additional_context' => ['nullable', 'string', 'max:20000'],
             'questions' => ['nullable', 'string', 'max:20000'],

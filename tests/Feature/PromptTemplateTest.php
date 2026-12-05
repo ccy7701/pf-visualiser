@@ -73,6 +73,16 @@ class PromptTemplateTest extends TestCase
         ]);
         $template = PromptTemplate::query()->where('period_type', 'weekly')->firstOrFail();
 
+        HistoryMonth::query()->create([
+            'month' => '2026-07',
+            'closing_coh' => 100,
+            'closing_ivp' => 250,
+        ]);
+
+        $this->get(route('prompt-studio.index'))
+            ->assertOk()
+            ->assertSee('for="promptClosingIvp"', false);
+
         $response = $this->postJson(route('prompt-studio.compose'), [
             'template_id' => $template->id,
             'start_date' => '2026-07-20',
@@ -80,6 +90,7 @@ class PromptTemplateTest extends TestCase
             'period_status' => 'ongoing',
             'closing_coh' => 779.68,
             'closing_elr' => 635.42,
+            'closing_ivp' => 0,
             'closing_epf' => 432.00,
             'additional_context' => 'I did not attend the event.',
             'questions' => 'How are things looking?',
@@ -94,6 +105,8 @@ class PromptTemplateTest extends TestCase
         $this->assertStringContainsString('The week of 20/7–26/7 is still ongoing.', $prompt);
         $this->assertStringContainsString('COH at RM779.68', $prompt);
         $this->assertStringContainsString('LFP at RM1415.10', $prompt);
+        $this->assertStringContainsString('IVP at RM0.00', $prompt);
+        $this->assertStringContainsString('WBP at RM432.00', $prompt);
         $this->assertStringContainsString('TFP at RM1847.10', $prompt);
         $this->assertStringContainsString('-RM52.70 from Food', $prompt);
         $this->assertStringContainsString('+RM1576.60 from Salary', $prompt);
@@ -110,12 +123,14 @@ class PromptTemplateTest extends TestCase
             'month' => '2026-06',
             'closing_coh' => 496.37,
             'closing_elr' => 445.48,
+            'closing_ivp' => 0,
             'closing_epf' => 0,
         ]);
         HistoryMonth::query()->create([
             'month' => '2026-07',
             'closing_coh' => 665.17,
             'closing_elr' => 700,
+            'closing_ivp' => 105.25,
             'closing_epf' => 432,
         ]);
         $template = PromptTemplate::query()->where('period_type', 'monthly')->firstOrFail();
@@ -133,6 +148,8 @@ class PromptTemplateTest extends TestCase
         $this->assertStringContainsString('The month of July 2026 is over.', $prompt);
         $this->assertStringContainsString('EOTM JULY 2026 POSITIONS, COMPARED WITH JUNE 2026:', $prompt);
         $this->assertStringContainsString('TFP RM1797.17 (up from RM941.85)', $prompt);
+        $this->assertStringContainsString('IVP RM105.25 (up from RM0.00)', $prompt);
+        $this->assertStringContainsString('WBP RM537.25 (up from RM0.00)', $prompt);
         $this->assertStringContainsString('LFP RM1365.17 (up from RM941.85)', $prompt);
         $this->assertStringContainsString('TOTAL EXPENSES AT RM0.00:', $prompt);
         $this->assertStringNotContainsString('{{', $prompt);
@@ -259,6 +276,8 @@ class PromptTemplateTest extends TestCase
             $this->assertStringContainsString('COH at RM565.33', $prompt);
             $this->assertStringContainsString('ELR at RM700.11', $prompt);
             $this->assertStringContainsString('EPF at RM432.00', $prompt);
+            $this->assertStringContainsString('IVP not available', $prompt);
+            $this->assertStringContainsString('WBP not available', $prompt);
             $this->assertStringContainsString('LFP at RM1265.44', $prompt);
             $this->assertStringContainsString('TFP at RM1697.44', $prompt);
             $this->assertStringNotContainsString('RM9999.99', $prompt);

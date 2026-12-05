@@ -183,7 +183,7 @@ Key characteristics:
 * status-only monthly introductions, with breakdown-introduction wording reserved for weekly and custom templates
 * expense and income category groups sorted by total amount descending
 * transaction summaries stop at category or formal subcategory totals and omit individual purchase details
-* optional COH, ELR, and EPF overrides; otherwise all three positions come from one applicable History record, with derived LFP and TFP
+* optional COH, ELR, IVP, and EPF overrides, with defaults from one applicable History record and derived LFP, WBP, and TFP
 * no Counter-based COH fallback in prompt position resolution
 * month-end comparison against the immediately preceding History month when available
 * generated preview and browser clipboard copy action
