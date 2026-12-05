@@ -36,7 +36,10 @@
                     <div class="row">
                         <div class="col-8">
                             <div>Monthly Inputs</div>
-                            <div class="small text-secondary fw-normal">Selected Month: <span id="selectedMonthDisplay">-</span></div>
+                            <label class="d-block mt-1 mb-0 fw-normal">
+                                <span class="visually-hidden">Selected month</span>
+                                <input id="historyMonth" class="form-control form-control-sm month-input" type="text" value="{{ $latestMonth }}" autocomplete="off">
+                            </label>
                         </div>
                         <div class="col-4 d-flex align-items-center justify-content-end">
                             <button id="saveHistoryBtn" class="w-50 btn btn-dark btn-sm" type="button">Save</button>
@@ -45,7 +48,7 @@
                 </div>
                 <div class="card-body">
                     <div class="projection-input-tabs nav" id="historyInputTabs" role="tablist">
-                        <button class="projection-input-tab active" id="history-tab-balances" data-bs-toggle="tab" data-bs-target="#history-pane-balances" type="button" role="tab" aria-controls="history-pane-balances" aria-selected="true" aria-label="Month and Balances" data-bs-title="Month and Balances">
+                        <button class="projection-input-tab active" id="history-tab-balances" data-bs-toggle="tab" data-bs-target="#history-pane-balances" type="button" role="tab" aria-controls="history-pane-balances" aria-selected="true" aria-label="Balances" data-bs-title="Balances">
                             <i class="fa-solid fa-wallet" aria-hidden="true"></i>
                         </button>
                         <button class="projection-input-tab" id="history-tab-income" data-bs-toggle="tab" data-bs-target="#history-pane-income" type="button" role="tab" aria-controls="history-pane-income" aria-selected="false" aria-label="Income" data-bs-title="Income">
@@ -59,40 +62,67 @@
                     <div class="tab-content">
                         <div class="tab-pane fade show active" id="history-pane-balances" role="tabpanel" aria-labelledby="history-tab-balances" tabindex="0">
                             <div class="input-subcard">
-                                <div class="row g-2">
-                                    <div class="col-12">
-                                        <label for="historyMonth" class="form-label form-label-sm">Month</label>
-                                        <input id="historyMonth" class="form-control compact-input month-input" type="text" value="{{ $latestMonth }}" autocomplete="off">
-                                    </div>
-                                    <div class="col-12">
-                                        <label for="monthEndTotalInput" class="form-label form-label-sm">TFP at Month End</label>
-                                        <div class="input-group input-group-sm">
-                                            <span class="input-group-text">RM</span>
-                                            <input id="monthEndTotalInput" class="form-control compact-input" type="number" step="0.01" min="0" placeholder="0.00" readonly>
+                                <fieldset>
+                                    <legend class="section-subtitle mb-2 fw-semibold">Calculated positions at month end</legend>
+                                    <div class="row g-2">
+                                        <div class="col-4">
+                                            <label for="monthEndTotalInput" class="form-label form-label-sm">TFP</label>
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text">RM</span>
+                                                <input id="monthEndTotalInput" class="form-control compact-input" type="number" step="0.01" min="0" placeholder="0.00" readonly>
+                                            </div>
+                                        </div>
+                                        <div class="col-4">
+                                            <label for="monthEndWbpInput" class="form-label form-label-sm">WBP</label>
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text">RM</span>
+                                                <input id="monthEndWbpInput" class="form-control compact-input" type="number" placeholder="—" readonly>
+                                            </div>
+                                        </div>
+                                        <div class="col-4">
+                                            <label for="monthEndLfpInput" class="form-label form-label-sm">LFP</label>
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text">RM</span>
+                                                <input id="monthEndLfpInput" class="form-control compact-input" type="number" placeholder="—" readonly>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div class="col-12">
-                                        <label for="closingCohInput" class="form-label form-label-sm">COH at Month End</label>
-                                        <div class="input-group input-group-sm">
-                                            <span class="input-group-text">RM</span>
-                                            <input id="closingCohInput" class="form-control compact-input" type="number" step="0.01" min="0" placeholder="0.00">
+                                </fieldset>
+                            </div>
+                            <div class="input-subcard">
+                                <fieldset>
+                                    <legend class="section-subtitle mb-2 fw-semibold">Recorded balances at month end</legend>
+                                    <div class="row g-2">
+                                        <div class="col-6">
+                                            <label for="closingCohInput" class="form-label form-label-sm">COH</label>
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text">RM</span>
+                                                <input id="closingCohInput" class="form-control compact-input" type="number" step="0.01" min="0" placeholder="0.00">
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <label for="closingElrInput" class="form-label form-label-sm">ELR</label>
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text">RM</span>
+                                                <input id="closingElrInput" class="form-control compact-input" type="number" step="0.01" min="0" placeholder="0.00">
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <label for="closingIvpInput" class="form-label form-label-sm">IVP</label>
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text">RM</span>
+                                                <input id="closingIvpInput" class="form-control compact-input" type="number" step="0.01" min="0">
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <label for="closingEpfInput" class="form-label form-label-sm">EPF</label>
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text">RM</span>
+                                                <input id="closingEpfInput" class="form-control compact-input" type="number" step="0.01" min="0" placeholder="0.00">
+                                            </div>
                                         </div>
                                     </div>
-                                    <div class="col-12">
-                                        <label for="closingElrInput" class="form-label form-label-sm">ELR at Month End</label>
-                                        <div class="input-group input-group-sm">
-                                            <span class="input-group-text">RM</span>
-                                            <input id="closingElrInput" class="form-control compact-input" type="number" step="0.01" min="0" placeholder="0.00">
-                                        </div>
-                                    </div>
-                                    <div class="col-12">
-                                        <label for="closingEpfInput" class="form-label form-label-sm">EPF at Month End</label>
-                                        <div class="input-group input-group-sm">
-                                            <span class="input-group-text">RM</span>
-                                            <input id="closingEpfInput" class="form-control compact-input" type="number" step="0.01" min="0" placeholder="0.00">
-                                        </div>
-                                    </div>
-                                </div>
+                                </fieldset>
                             </div>
                         </div>
 
@@ -153,6 +183,7 @@
                                 <select id="historyVisualisationSelect" class="form-select form-select-sm history-visualisation-select" aria-label="History visualisation">
                                     <option value="coh" selected>TFP Trend</option>
                                     <option value="coh-breakdown">COH, ELR and EPF</option>
+                                    <option value="wealth-position">IVP and WBP Trend</option>
                                     <option value="income-expense">Income and Expenses</option>
                                     <option value="expense-category">Expense Category Grid</option>
                                     <option value="expense-category-trend">Expense Category Trend</option>
@@ -183,6 +214,11 @@
                     <div id="historyIncomeExpensePane" class="history-visualisation-pane d-none">
                         <div class="history-chart-wrap history-chart-wrap-compact">
                             <canvas id="historyIncomeExpenseChart"></canvas>
+                        </div>
+                    </div>
+                    <div id="historyWealthPositionPane" class="history-visualisation-pane d-none">
+                        <div class="history-chart-wrap">
+                            <canvas id="historyWealthPositionChart" role="img" aria-label="Month-end IVP and WBP trend"></canvas>
                         </div>
                     </div>
                     <div id="historyExpenseCategoryPane" class="history-visualisation-pane d-none">

@@ -40,6 +40,22 @@ class HistoryModuleTest extends TestCase
 
         $this->get(route('history.index'))
             ->assertOk()
+            ->assertSeeInOrder([
+                'id="historyMonth"',
+                'id="history-pane-balances"',
+                '<div class="input-subcard">',
+                'Calculated positions',
+                'for="monthEndTotalInput"',
+                'for="monthEndWbpInput"',
+                'for="monthEndLfpInput"',
+                '<div class="input-subcard">',
+                'Recorded balances',
+                'for="closingCohInput"',
+                'for="closingElrInput"',
+                'for="closingIvpInput"',
+                'for="closingEpfInput"',
+            ], false)
+            ->assertSee('IVP and WBP Trend')
             ->assertSee('Expense Category Grid')
             ->assertSee('Expense Category Trend')
             ->assertSee('<select id="expenseCategoryTrendSelect"', false)
@@ -87,5 +103,49 @@ class HistoryModuleTest extends TestCase
         $reloadResponse->assertJsonPath('months.12.has_record', true);
         $reloadResponse->assertJsonPath('months.12.total_expenses', 321.10);
         $reloadResponse->assertJsonPath('months.12.total_income', 2200);
+    }
+
+    public function test_wealth_building_position_uses_saved_investment_and_epf_balances(): void
+    {
+        $balances = [
+            'month' => '2026-06',
+            'closing_coh' => 100,
+            'closing_epf' => 200.25,
+        ];
+
+        $this->postJson(route('history.months.save'), $balances)
+            ->assertOk()
+            ->assertJsonPath('month.closing_ivp', null)
+            ->assertJsonPath('month.closing_wbp', null);
+
+        $this->postJson(route('history.months.save'), $balances + ['closing_ivp' => 50.55])
+            ->assertOk()
+            ->assertJsonPath('month.closing_ivp', 50.55)
+            ->assertJsonPath('month.closing_wbp', 250.80);
+
+        $this->postJson(route('history.months.save'), $balances)
+            ->assertOk()
+            ->assertJsonPath('month.closing_ivp', 50.55);
+
+        $this->getJson(route('history.months', ['latest_month' => '2026-06', 'month_count' => 2]))
+            ->assertOk()
+            ->assertJsonPath('months.0.closing_wbp', null)
+            ->assertJsonPath('months.1.closing_ivp', 50.55)
+            ->assertJsonPath('months.1.closing_wbp', 250.80);
+
+        $this->postJson(route('history.months.save'), $balances + ['closing_ivp' => 0])
+            ->assertOk()
+            ->assertJsonPath('month.closing_ivp', 0)
+            ->assertJsonPath('month.closing_wbp', 200.25);
+
+        $this->postJson(route('history.months.save'), [...$balances, 'closing_epf' => null])
+            ->assertOk()
+            ->assertJsonPath('month.closing_ivp', 0)
+            ->assertJsonPath('month.closing_wbp', null);
+
+        $this->postJson(route('history.months.save'), $balances + ['closing_ivp' => null])
+            ->assertOk()
+            ->assertJsonPath('month.closing_ivp', null)
+            ->assertJsonPath('month.closing_wbp', null);
     }
 }

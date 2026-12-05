@@ -10,6 +10,7 @@
 
     let cohChart = null;
     let cohBreakdownChart = null;
+    let wealthPositionChart = null;
     let incomeExpenseChart = null;
     let expenseCategoryTrendChart = null;
     let months = [];
@@ -331,32 +332,43 @@
         });
     }
 
-    function updateMonthEndTotal() {
+    function updateMonthEndTotals() {
         const totalInput = document.getElementById('monthEndTotalInput');
-        if (!totalInput) return;
-
+        const wbpInput = document.getElementById('monthEndWbpInput');
+        const lfpInput = document.getElementById('monthEndLfpInput');
         const closingCoh = document.getElementById('closingCohInput')?.value;
         const closingElr = document.getElementById('closingElrInput')?.value;
         const closingEpf = document.getElementById('closingEpfInput')?.value;
-        totalInput.value = balanceTotalFromValues(closingCoh, closingElr, closingEpf).toFixed(2);
+        const closingIvp = document.getElementById('closingIvpInput')?.value;
+
+        if (totalInput) totalInput.value = balanceTotalFromValues(closingCoh, closingElr, closingEpf).toFixed(2);
+        if (wbpInput) {
+            wbpInput.value = closingIvp && closingEpf
+                ? (Number(closingIvp) + Number(closingEpf)).toFixed(2)
+                : '';
+        }
+        if (lfpInput) {
+            lfpInput.value = closingCoh && closingElr
+                ? (Number(closingCoh) + Number(closingElr)).toFixed(2)
+                : '';
+        }
     }
 
     function renderInputs() {
         const row = findMonth(selectedMonth);
         const monthInput = document.getElementById('historyMonth');
-        const monthEndTotalInput = document.getElementById('monthEndTotalInput');
         const closingCohInput = document.getElementById('closingCohInput');
         const closingElrInput = document.getElementById('closingElrInput');
         const closingEpfInput = document.getElementById('closingEpfInput');
-        const selectedMonthDisplay = document.getElementById('selectedMonthDisplay');
+        const closingIvpInput = document.getElementById('closingIvpInput');
 
         if (monthInput) monthInput.value = selectedMonth;
-        if (monthEndTotalInput) monthEndTotalInput.value = balanceTotalForRow(row).toFixed(2);
         if (closingCohInput) closingCohInput.value = row?.closing_coh ?? '';
         if (closingElrInput) closingElrInput.value = row?.closing_elr ?? '';
         if (closingEpfInput) closingEpfInput.value = row?.closing_epf ?? '';
-        if (selectedMonthDisplay) selectedMonthDisplay.textContent = formatMonthLabel(selectedMonth);
+        if (closingIvpInput) closingIvpInput.value = row?.closing_ivp ?? '';
 
+        updateMonthEndTotals();
         renderCategoryInputs('expenseInputs', expenseCategories, row?.expense_breakdown || [], 'history-expense-input');
         renderCategoryInputs('incomeInputs', incomeCategories, row?.income_breakdown || [], 'history-income-input');
         updateTotals();
@@ -572,6 +584,38 @@
         });
     }
 
+    function renderWealthPositionChart() {
+        const canvas = document.getElementById('historyWealthPositionChart');
+        if (!canvas || typeof Chart === 'undefined') return;
+
+        wealthPositionChart?.destroy();
+
+        const options = baseChartOptions();
+        options.plugins.legend.display = true;
+
+        wealthPositionChart = new Chart(canvas, {
+            type: 'line',
+            data: {
+                labels: months.map((row) => formatMonthLabel(row.month)),
+                datasets: [
+                    {
+                        label: 'IVP',
+                        data: months.map((row) => row.closing_ivp),
+                        borderColor: '#6f42c1',
+                        backgroundColor: '#6f42c1',
+                    },
+                    {
+                        label: 'WBP',
+                        data: months.map((row) => row.closing_wbp),
+                        borderColor: '#198754',
+                        backgroundColor: '#198754',
+                    },
+                ],
+            },
+            options,
+        });
+    }
+
     function renderIncomeExpenseChart() {
         const canvas = document.getElementById('historyIncomeExpenseChart');
         if (!canvas || typeof Chart === 'undefined') return;
@@ -754,7 +798,7 @@
     }
 
     function setActiveVisualisation(value) {
-        activeHistoryVisualisation = ['coh', 'coh-breakdown', 'income-expense', 'expense-category', 'expense-category-trend'].includes(value) ? value : 'coh';
+        activeHistoryVisualisation = ['coh', 'coh-breakdown', 'wealth-position', 'income-expense', 'expense-category', 'expense-category-trend'].includes(value) ? value : 'coh';
 
         const subtitleLabel = document.getElementById('historyVisualisationSubtitleLabel');
         if (subtitleLabel) {
@@ -763,6 +807,7 @@
 
         document.getElementById('historyCohPane')?.classList.toggle('d-none', activeHistoryVisualisation !== 'coh');
         document.getElementById('historyCohBreakdownPane')?.classList.toggle('d-none', activeHistoryVisualisation !== 'coh-breakdown');
+        document.getElementById('historyWealthPositionPane')?.classList.toggle('d-none', activeHistoryVisualisation !== 'wealth-position');
         document.getElementById('historyIncomeExpensePane')?.classList.toggle('d-none', activeHistoryVisualisation !== 'income-expense');
         document.getElementById('historyExpenseCategoryPane')?.classList.toggle('d-none', activeHistoryVisualisation !== 'expense-category');
         document.getElementById('historyExpenseCategoryTrendPane')?.classList.toggle('d-none', activeHistoryVisualisation !== 'expense-category-trend');
@@ -779,6 +824,8 @@
             renderCohChart();
         } else if (activeHistoryVisualisation === 'coh-breakdown') {
             renderCohBreakdownChart();
+        } else if (activeHistoryVisualisation === 'wealth-position') {
+            renderWealthPositionChart();
         } else if (activeHistoryVisualisation === 'income-expense') {
             renderIncomeExpenseChart();
         } else if (activeHistoryVisualisation === 'expense-category') {
@@ -843,6 +890,7 @@
         const closingCoh = closingCohInput?.value;
         const closingElr = closingElrInput?.value;
         const closingEpf = closingEpfInput?.value;
+        const closingIvp = document.getElementById('closingIvpInput')?.value;
 
         if (!month) {
             setStatus('Select a month first.', true);
@@ -865,6 +913,7 @@
                 closing_coh: Number(closingCoh),
                 closing_elr: String(closingElr || '').trim() === '' ? null : Number(closingElr),
                 closing_epf: String(closingEpf || '').trim() === '' ? null : Number(closingEpf),
+                closing_ivp: closingIvp ? Number(closingIvp) : null,
                 expense_breakdown: collectBreakdown('history-expense-input'),
                 income_breakdown: collectBreakdown('history-income-input'),
             }),
@@ -919,11 +968,11 @@
     }
 
     function initBalanceTotalInputs() {
-        ['closingCohInput', 'closingElrInput', 'closingEpfInput'].forEach((id) => {
-            document.getElementById(id)?.addEventListener('input', updateMonthEndTotal);
+        ['closingCohInput', 'closingElrInput', 'closingEpfInput', 'closingIvpInput'].forEach((id) => {
+            document.getElementById(id)?.addEventListener('input', updateMonthEndTotals);
         });
 
-        updateMonthEndTotal();
+        updateMonthEndTotals();
     }
 
     function initCurrentAccrualOverlayToggle() {

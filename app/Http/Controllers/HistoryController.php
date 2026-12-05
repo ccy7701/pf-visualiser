@@ -61,6 +61,7 @@ class HistoryController extends Controller
             'closing_coh' => ['required', 'numeric'],
             'closing_elr' => ['nullable', 'numeric', 'min:0'],
             'closing_epf' => ['nullable', 'numeric', 'min:0'],
+            'closing_ivp' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
             'expense_breakdown' => ['nullable', 'array'],
             'expense_breakdown.*.category_id' => ['required_with:expense_breakdown', 'integer'],
             'expense_breakdown.*.name' => ['required_with:expense_breakdown', 'string', 'max:120'],
@@ -74,16 +75,21 @@ class HistoryController extends Controller
         $expenseCategories = $this->categories('expense');
         $incomeCategories = $this->categories('income');
 
-        $historyMonth = HistoryMonth::query()->updateOrCreate(
-            ['month' => $validated['month']],
-            [
-                'closing_coh' => round((float) $validated['closing_coh'], 2),
-                'closing_elr' => array_key_exists('closing_elr', $validated) && $validated['closing_elr'] !== null ? round((float) $validated['closing_elr'], 2) : null,
-                'closing_epf' => array_key_exists('closing_epf', $validated) && $validated['closing_epf'] !== null ? round((float) $validated['closing_epf'], 2) : null,
-                'expense_breakdown_json' => $this->normalizeBreakdown($validated['expense_breakdown'] ?? [], $expenseCategories),
-                'income_breakdown_json' => $this->normalizeBreakdown($validated['income_breakdown'] ?? [], $incomeCategories),
-            ]
-        );
+        $balances = [
+            'closing_coh' => round((float) $validated['closing_coh'], 2),
+            'closing_elr' => isset($validated['closing_elr']) ? round((float) $validated['closing_elr'], 2) : null,
+            'closing_epf' => isset($validated['closing_epf']) ? round((float) $validated['closing_epf'], 2) : null,
+        ];
+
+        if (array_key_exists('closing_ivp', $validated)) {
+            $balances['closing_ivp'] = isset($validated['closing_ivp']) ? round((float) $validated['closing_ivp'], 2) : null;
+        }
+
+        $historyMonth = HistoryMonth::query()->updateOrCreate(['month' => $validated['month']], [
+            ...$balances,
+            'expense_breakdown_json' => $this->normalizeBreakdown($validated['expense_breakdown'] ?? [], $expenseCategories),
+            'income_breakdown_json' => $this->normalizeBreakdown($validated['income_breakdown'] ?? [], $incomeCategories),
+        ]);
 
         return response()->json([
             'message' => 'Data saved successfully.',
@@ -117,12 +123,18 @@ class HistoryController extends Controller
     {
         $expenseBreakdown = $this->normalizeBreakdown($historyMonth?->expense_breakdown_json ?? [], $expenseCategories);
         $incomeBreakdown = $this->normalizeBreakdown($historyMonth?->income_breakdown_json ?? [], $incomeCategories);
+        $closingEpf = $historyMonth?->closing_epf;
+        $closingIvp = $historyMonth?->closing_ivp;
 
         return [
             'month' => $month,
             'closing_coh' => $historyMonth ? (float) $historyMonth->closing_coh : null,
             'closing_elr' => $historyMonth && $historyMonth->closing_elr !== null ? (float) $historyMonth->closing_elr : null,
-            'closing_epf' => $historyMonth && $historyMonth->closing_epf !== null ? (float) $historyMonth->closing_epf : null,
+            'closing_epf' => $closingEpf !== null ? (float) $closingEpf : null,
+            'closing_ivp' => $closingIvp !== null ? (float) $closingIvp : null,
+            'closing_wbp' => $closingIvp !== null && $closingEpf !== null
+                ? round((float) $closingIvp + (float) $closingEpf, 2)
+                : null,
             'total_expenses' => $this->breakdownTotal($expenseBreakdown),
             'total_income' => $this->breakdownTotal($incomeBreakdown),
             'expense_breakdown' => $expenseBreakdown,
