@@ -1079,8 +1079,32 @@
         normalizeDecimalInputs(row);
     }
 
+    function createInvestmentRow(data = {}) {
+        const row = document.getElementById('investmentRowTemplate').content.firstElementChild.cloneNode(true);
+        const nameInput = row.querySelector('[data-investment="name"]');
+        nameInput.value = data.name ?? '';
+        row.querySelector('[data-investment="opening_balance"]').value = formatToTwoDp(data.opening_balance ?? 0);
+        row.querySelector('[data-investment="monthly_dca"]').value = formatToTwoDp(data.monthly_dca ?? 0);
+        row.querySelector('[data-investment="annual_return_percent"]').value = formatToTwoDp(data.annual_return_percent ?? 0);
+        row.querySelector('button').addEventListener('click', () => row.remove());
+        document.getElementById('investmentRows').appendChild(row);
+        return nameInput;
+    }
+
     function collectPayload() {
         const ptptnWaiverGranted = document.getElementById('ptptnWaiverGranted').checked;
+        const investments = Array.from(document.querySelectorAll('#investmentRows [data-investment-row]')).map((row) => {
+            const numberForField = (field) => {
+                const input = row.querySelector(`[data-investment="${field}"]`);
+                return input.validity.badInput ? 'invalid' : Number(input.value);
+            };
+            return {
+                name: row.querySelector('[data-investment="name"]').value.trim(),
+                opening_balance: numberForField('opening_balance'),
+                monthly_dca: numberForField('monthly_dca'),
+                annual_return_percent: numberForField('annual_return_percent'),
+            };
+        });
         const bnpl = Array.from(document.querySelectorAll('#bnplRows tr')).map((row) => ({
             month: toMonthOrNull(row.querySelector('[data-bnpl="month"]').value),
             amount: toNumber(row.querySelector('[data-bnpl="amount"]').value, 0),
@@ -1108,6 +1132,7 @@
                 starting_elr: toNumber(document.getElementById('startingElr').value, 0),
                 starting_epf: toNumber(document.getElementById('startingEpf').value, 0),
             },
+            investments,
             employment: {
                 salary_schedules: salarySchedules.map((schedule) => ({
                     start_month: schedule.start_month,
@@ -1153,6 +1178,9 @@
         document.getElementById('startingCoh').value = scenario.starting_coh ?? 0;
         document.getElementById('startingElr').value = scenario.starting_elr ?? 0;
         document.getElementById('startingEpf').value = scenario.starting_epf ?? 0;
+
+        document.getElementById('investmentRows').replaceChildren();
+        (payload.investments || []).forEach(createInvestmentRow);
 
         salarySchedules = (employment.salary_schedules || legacySalarySchedules(employment))
             .map((schedule) => normalizeSalarySchedule(schedule, { employment, epf }));
@@ -1217,6 +1245,14 @@
         initMonthPickers();
     }
 
+    function wbpForRow(row) {
+        return toNumber(row.closing_wbp, toNumber(row.closing_ivp, 0) + toNumber(row.closing_epf, 0));
+    }
+
+    function tfpForRow(row) {
+        return toNumber(row.closing_tfp, toNumber(row.closing_coh, 0) + toNumber(row.closing_elr, 0) + wbpForRow(row));
+    }
+
     function renderProjection(result) {
         const months = result.months || [];
         currentProjectionMonths = months;
@@ -1224,11 +1260,15 @@
 
         const finalCoh = toNumber(summary.final_coh, 0);
         const finalElr = toNumber(summary.final_elr, 0);
+        const finalIvp = toNumber(summary.final_ivp, 0);
         const finalEpf = toNumber(summary.final_epf, 0);
-        const finalTfp = toNumber(summary.final_tfp, finalCoh + finalElr + finalEpf);
+        const finalWbp = toNumber(summary.final_wbp, finalIvp + finalEpf);
+        const finalTfp = toNumber(summary.final_tfp, finalCoh + finalElr + finalWbp);
         document.getElementById('summaryFinalCoh').textContent = `RM ${money.format(finalCoh)}`;
         document.getElementById('summaryFinalElr').textContent = `RM ${money.format(finalElr)}`;
+        document.getElementById('summaryFinalIvp').textContent = `RM ${money.format(finalIvp)}`;
         document.getElementById('summaryFinalEpf').textContent = `RM ${money.format(finalEpf)}`;
+        document.getElementById('summaryFinalWbp').textContent = `RM ${money.format(finalWbp)}`;
         document.getElementById('summaryFinalTfp').textContent = `RM ${money.format(finalTfp)}`;
         document.getElementById('summaryFinalCoh').classList.toggle('negative-value', finalCoh < 0);
         document.getElementById('summaryFinalElr').classList.toggle('negative-value', finalElr < 0);
@@ -1239,7 +1279,7 @@
         tbody.innerHTML = '';
 
         if (!months.length) {
-            tbody.innerHTML = '<tr><td colspan="9" class="text-center text-secondary py-4">No projection rows returned.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="13" class="text-center text-secondary py-4">No projection rows returned.</td></tr>';
             return;
         }
 
@@ -1249,19 +1289,26 @@
             const netIncome = toNumber(row.net_income, 0);
             const expenses = toNumber(row.expenses, 0);
             const debtServicing = toNumber(row.debt_servicing, 0);
+            const investmentGainLoss = toNumber(row.investment_gain_loss, 0);
             const closingCoh = toNumber(row.closing_coh, 0);
             const closingElr = toNumber(row.closing_elr, 0);
+            const closingIvp = toNumber(row.closing_ivp, 0);
             const closingEpf = toNumber(row.closing_epf, 0);
-            const tfp = closingCoh + closingElr + closingEpf;
+            const wbp = wbpForRow(row);
+            const tfp = tfpForRow(row);
             tr.innerHTML = `
                 <td>${formatMonthLabel(row.month)}</td>
                 <td class="text-end ${openingCoh < 0 ? 'negative-value' : ''}">${money.format(openingCoh)}</td>
                 <td class="text-end ${netIncome < 0 ? 'negative-value' : ''}">${money.format(netIncome)}</td>
                 <td class="text-end ${expenses < 0 ? 'negative-value' : ''}">${money.format(expenses)}</td>
                 <td class="text-end ${debtServicing < 0 ? 'negative-value' : ''}">${money.format(debtServicing)}</td>
+                <td class="text-end">${money.format(toNumber(row.investment_dca, 0))}</td>
+                <td class="text-end ${investmentGainLoss < 0 ? 'negative-value' : ''}">${money.format(investmentGainLoss)}</td>
                 <td class="text-end ${closingCoh < 0 ? 'negative-value' : ''}">${money.format(closingCoh)}</td>
                 <td class="text-end ${closingElr < 0 ? 'negative-value' : ''}">${money.format(closingElr)}</td>
+                <td class="text-end">${money.format(closingIvp)}</td>
                 <td class="text-end ${closingEpf < 0 ? 'negative-value' : ''}">${money.format(closingEpf)}</td>
+                <td class="text-end">${money.format(wbp)}</td>
                 <td class="text-end ${tfp < 0 ? 'negative-value' : ''}">${money.format(tfp)}</td>
             `;
             tbody.appendChild(tr);
@@ -1280,12 +1327,9 @@
         const labels = months.map((row) => formatMonthLabel(row.month));
         const coh = months.map((row) => toNumber(row.closing_coh, 0));
         const elr = months.map((row) => toNumber(row.closing_elr, 0));
+        const ivp = months.map((row) => toNumber(row.closing_ivp, 0));
         const epf = months.map((row) => toNumber(row.closing_epf, 0));
-        const tfp = months.map((row) => (
-            toNumber(row.closing_coh, 0)
-            + toNumber(row.closing_elr, 0)
-            + toNumber(row.closing_epf, 0)
-        ));
+        const tfp = months.map(tfpForRow);
 
         if (projectionChart) {
             projectionChart.destroy();
@@ -1308,6 +1352,17 @@
                 data: elr,
                 borderColor: '#198754',
                 backgroundColor: isStackedBar ? '#198754' : 'rgba(25,135,84,0.15)',
+                pointRadius: isStackedBar ? 0 : 2,
+                pointHoverRadius: isStackedBar ? 0 : 4,
+                borderWidth: 2,
+                tension: 0.25,
+                fill: false,
+            },
+            {
+                label: 'IVP',
+                data: ivp,
+                borderColor: '#a95104',
+                backgroundColor: isStackedBar ? '#a95104' : 'rgba(169,81,4,0.15)',
                 pointRadius: isStackedBar ? 0 : 2,
                 pointHoverRadius: isStackedBar ? 0 : 4,
                 borderWidth: 2,
@@ -1370,7 +1425,7 @@
         tbody.innerHTML = '';
 
         if (!comparisons || comparisons.length < 2) {
-            tbody.innerHTML = '<tr><td colspan="9" class="text-center text-secondary py-3">Two scenarios are required for comparison.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="13" class="text-center text-secondary py-3">Two scenarios are required for comparison.</td></tr>';
             return;
         }
 
@@ -1392,20 +1447,13 @@
         });
 
         if (!allMonths.length) {
-            tbody.innerHTML = '<tr><td colspan="9" class="text-center text-secondary py-3">No monthly comparison data returned.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="13" class="text-center text-secondary py-3">No monthly comparison data returned.</td></tr>';
             return;
-        }
-
-        function tfpForRow(row) {
-            if (!row) return null;
-
-            return toNumber(row.closing_coh, 0)
-                + toNumber(row.closing_elr, 0)
-                + toNumber(row.closing_epf, 0);
         }
 
         function metricValue(row, metric) {
             if (!row) return null;
+            if (metric === 'wbp') return wbpForRow(row);
             if (metric === 'tfp') return tfpForRow(row);
 
             return toNumber(row[`closing_${metric}`], 0);
@@ -1430,7 +1478,7 @@
             const rowB = scenarioBMonths.get(month) || null;
             const isSharedMonth = Boolean(rowA && rowB);
             const tr = document.createElement('tr');
-            const cells = ['coh', 'elr', 'epf', 'tfp'].map((metric) => {
+            const cells = ['coh', 'elr', 'ivp', 'epf', 'wbp', 'tfp'].map((metric) => {
                 const valueA = metricValue(rowA, metric);
                 const valueB = metricValue(rowB, metric);
                 const hasComparison = valueA !== null && valueB !== null;
@@ -1582,13 +1630,15 @@
     function resetProjectionOutputs() {
         document.getElementById('summaryFinalCoh').textContent = 'RM 0.00';
         document.getElementById('summaryFinalElr').textContent = 'RM 0.00';
+        document.getElementById('summaryFinalIvp').textContent = 'RM 0.00';
         document.getElementById('summaryFinalEpf').textContent = 'RM 0.00';
+        document.getElementById('summaryFinalWbp').textContent = 'RM 0.00';
         document.getElementById('summaryFinalTfp').textContent = 'RM 0.00';
         document.getElementById('summaryFinalCoh').classList.remove('negative-value');
         document.getElementById('summaryFinalElr').classList.remove('negative-value');
         document.getElementById('summaryFinalEpf').classList.remove('negative-value');
         document.getElementById('summaryFinalTfp').classList.remove('negative-value');
-        document.getElementById('projectionRows').innerHTML = '<tr><td colspan="9" class="text-center text-secondary py-4">Run a projection to view results.</td></tr>';
+        document.getElementById('projectionRows').innerHTML = '<tr><td colspan="13" class="text-center text-secondary py-4">Run a projection to view results.</td></tr>';
         currentProjectionMonths = [];
         if (projectionChart) {
             projectionChart.destroy();
@@ -1617,6 +1667,7 @@
         document.getElementById('startingCoh').value = '0.00';
         document.getElementById('startingElr').value = '0.00';
         document.getElementById('startingEpf').value = '0.00';
+        document.getElementById('investmentRows').replaceChildren();
 
         salarySchedules = defaultSalarySchedules(startMonth).map((schedule) => normalizeSalarySchedule(schedule));
         editingSalaryScheduleId = null;
@@ -1647,7 +1698,7 @@
 
         document.getElementById('compareScenarioA').value = '';
         document.getElementById('compareScenarioB').value = '';
-        document.getElementById('comparisonRows').innerHTML = '<tr><td colspan="9" class="text-center text-secondary py-3">No comparison data yet.</td></tr>';
+        document.getElementById('comparisonRows').innerHTML = '<tr><td colspan="13" class="text-center text-secondary py-3">No comparison data yet.</td></tr>';
 
         initMonthPickers();
         normalizeDecimalInputs();
@@ -1657,6 +1708,8 @@
         loadedScenarioContext = { id: null, name: '' };
         loadedScenarioSnapshot = '';
     }
+
+    document.getElementById('addInvestmentBtn').addEventListener('click', () => createInvestmentRow().focus());
 
     document.getElementById('addBnplBtn').addEventListener('click', () => createBnplRow({
         month: toMonthOrNull(document.getElementById('startMonth').value),

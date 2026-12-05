@@ -17,6 +17,7 @@ The system projects:
 * Cash on Hand (COH)
 * Emergency Liquidity Reserve (ELR)
 * Employees Provident Fund (EPF)
+* Investment Position (IVP), Wealth Building Position (WBP), and Total Financial Position (TFP)
 
 ---
 
@@ -155,7 +156,9 @@ The system shall return monthly rows containing core balances and breakdown fiel
 
 * opening/closing COH
 * opening/closing ELR
+* opening/closing IVP, monthly investment DCA, and monthly investment gain or loss
 * opening/closing EPF
+* closing WBP and TFP
 * gross/net income
 * expenses and debt servicing
 * ELR contribution and ELR interest
@@ -181,11 +184,25 @@ Scenario comparison rules:
 
 * exactly two scenarios are selected by the current UI
 * the table uses the chronological union of both scenarios' month ranges
-* each month is split into COH, ELR, EPF, and TFP groups with one value column per scenario
+* each month is split into COH, ELR, IVP, EPF, WBP, and TFP groups with one value column per scenario
 * for shared months, the greater value in each pair is highlighted blue
 * hovering or keyboard-focusing the highlighted cell shows the absolute RM advantage
 * ties are neutral
 * months present in only one scenario are greyed out, the missing side is shown as `—`, and no winner is highlighted
+
+### 3.12 Investments
+
+Each scenario can have multiple investments with a name, opening balance, monthly dollar-cost averaging (DCA) amount, and assumed effective annual return percentage. The annual return defaults to zero and can be negative down to −100%. Opening IVP is the sum of the opening balances.
+
+Each investment earns its monthly return on its opening balance, rounded to cents. The projection then adds DCA and deducts it from COH. This means each DCA contribution begins earning returns in the following month. Monthly results report the aggregate gain or loss separately from the DCA transfer.
+
+```text
+Monthly Return Rate = (1 + Annual Return Percent / 100) ^ (1 / 12) - 1
+Investment Gain/Loss = Opening Investment Balance × Monthly Return Rate
+Closing IVP = Opening IVP + Total Investment Gain/Loss + Monthly Investment DCA
+Closing WBP = Closing IVP + Closing EPF
+Closing TFP = Closing COH + Closing ELR + Closing WBP
+```
 
 ---
 
@@ -213,6 +230,7 @@ Opening COH
 - PTPTN Repayments
 - One-Off Expenses
 - ELR Contribution
+- Investment DCA
 ```
 
 ### 4.3 Monthly ELR Formula
@@ -440,6 +458,9 @@ Cache is written on save/load/compare paths when needed.
     "starting_elr": 0,
     "starting_epf": 0
   },
+  "investments": [
+    { "name": "Index fund", "opening_balance": 500, "monthly_dca": 100, "annual_return_percent": 6 }
+  ],
   "employment": {
     "salary_schedules": [
       {
@@ -530,7 +551,9 @@ Cache is written on save/load/compare paths when needed.
   "summary": {
     "final_coh": 0,
     "final_elr": 0,
+    "final_ivp": 0,
     "final_epf": 0,
+    "final_wbp": 0,
     "final_tfp": 0,
     "lowest_coh": 0,
     "highest_coh": 0
@@ -542,8 +565,12 @@ Cache is written on save/load/compare paths when needed.
       "closing_coh": 0,
       "opening_elr": 0,
       "closing_elr": 0,
+      "opening_ivp": 0,
+      "closing_ivp": 0,
       "opening_epf": 0,
       "closing_epf": 0,
+      "closing_wbp": 0,
+      "closing_tfp": 0,
       "gross_income": 0,
       "net_income": 0,
       "expenses": 0,
@@ -551,6 +578,8 @@ Cache is written on save/load/compare paths when needed.
       "ptptn": 0,
       "debt_servicing": 0,
       "elr_contribution": 0,
+      "investment_dca": 0,
+      "investment_gain_loss": 0,
       "elr_interest": 0,
       "employee_epf": 0,
       "employer_epf": 0,

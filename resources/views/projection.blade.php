@@ -90,6 +90,7 @@
                         <button class="projection-input-tab" id="tab-bnpl" data-bs-toggle="tab" data-bs-target="#pane-bnpl" type="button" role="tab" aria-controls="pane-bnpl" aria-selected="false" aria-label="BNPL" data-bs-title="BNPL"><i class="fa-solid fa-credit-card"></i></button>
                         <button class="projection-input-tab" id="tab-events" data-bs-toggle="tab" data-bs-target="#pane-events" type="button" role="tab" aria-controls="pane-events" aria-selected="false" aria-label="Events" data-bs-title="Events"><i class="fa-solid fa-calendar-plus"></i></button>
                         <button class="projection-input-tab" id="tab-elr" data-bs-toggle="tab" data-bs-target="#pane-elr" type="button" role="tab" aria-controls="pane-elr" aria-selected="false" aria-label="ELR" data-bs-title="ELR"><i class="fa-solid fa-piggy-bank"></i></button>
+                        <button class="projection-input-tab" id="tab-investments" data-bs-toggle="tab" data-bs-target="#pane-investments" type="button" role="tab" aria-controls="pane-investments" aria-selected="false" aria-label="Investments" data-bs-title="Investments"><i class="fa-solid fa-chart-line" aria-hidden="true"></i></button>
                     </div>
 
                     <div class="tab-content">
@@ -368,6 +369,41 @@
                             </div>
                         </div>
 
+                        <div class="tab-pane fade" id="pane-investments" role="tabpanel" aria-labelledby="tab-investments" tabindex="0">
+                            <div class="input-subcard mb-0">
+                                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                                    <h2 class="section-subtitle mb-0">Investments</h2>
+                                    <button id="addInvestmentBtn" type="button" class="btn btn-sm btn-outline-secondary">Add investment</button>
+                                </div>
+                                <p class="small text-secondary mb-2">Returns compound monthly on the opening balance. DCA is added at month end and starts earning returns the following month.</p>
+                                <div id="investmentRows" class="d-grid gap-2"></div>
+                                <template id="investmentRowTemplate">
+                                    <div class="border rounded p-2" data-investment-row>
+                                        <div class="d-flex align-items-end gap-2 mb-2">
+                                            <label class="form-label form-label-sm flex-grow-1 mb-0">
+                                                Name
+                                                <input class="form-control form-control-sm" data-investment="name" type="text" maxlength="120" required>
+                                            </label>
+                                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Remove investment">Remove</button>
+                                        </div>
+                                        <div class="row g-2">
+                                            <label class="form-label form-label-sm col-6 mb-0">
+                                                Opening balance (RM)
+                                                <input class="form-control form-control-sm" data-investment="opening_balance" type="number" min="0" step="0.01">
+                                            </label>
+                                            <label class="form-label form-label-sm col-6 mb-0">
+                                                Monthly DCA (RM)
+                                                <input class="form-control form-control-sm" data-investment="monthly_dca" type="number" min="0" step="0.01">
+                                            </label>
+                                            <label class="form-label form-label-sm col-6 mb-0">
+                                                Assumed annual return (%)
+                                                <input class="form-control form-control-sm" data-investment="annual_return_percent" type="number" min="-100" step="0.01" placeholder="0.00">
+                                            </label>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -378,25 +414,37 @@
                 <div class="card-header">Projection Summary</div>
                 <div class="card-body">
                     <div class="row g-2" id="summaryCards">
-                        <div class="col-md-3 col-6">
+                        <div class="col-md-4 col-6">
                             <div class="border rounded p-2 h-100">
                                 <div class="small text-secondary">Final COH</div>
                                 <div id="summaryFinalCoh" class="fw-semibold">RM 0.00</div>
                             </div>
                         </div>
-                        <div class="col-md-3 col-6">
+                        <div class="col-md-4 col-6">
                             <div class="border rounded p-2 h-100">
                                 <div class="small text-secondary">Final ELR</div>
                                 <div id="summaryFinalElr" class="fw-semibold">RM 0.00</div>
                             </div>
                         </div>
-                        <div class="col-md-3 col-6">
+                        <div class="col-md-4 col-6">
+                            <div class="border rounded p-2 h-100">
+                                <div class="small text-secondary">Final IVP</div>
+                                <div id="summaryFinalIvp" class="fw-semibold">RM 0.00</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 col-6">
                             <div class="border rounded p-2 h-100">
                                 <div class="small text-secondary">Final EPF</div>
                                 <div id="summaryFinalEpf" class="fw-semibold">RM 0.00</div>
                             </div>
                         </div>
-                        <div class="col-md-3 col-6">
+                        <div class="col-md-4 col-6">
+                            <div class="border rounded p-2 h-100">
+                                <div class="small text-secondary">Final WBP</div>
+                                <div id="summaryFinalWbp" class="fw-semibold">RM 0.00</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 col-6">
                             <div class="border rounded p-2 h-100">
                                 <div class="small text-secondary">Final TFP</div>
                                 <div id="summaryFinalTfp" class="fw-semibold">RM 0.00</div>
@@ -412,8 +460,8 @@
                     <div class="d-flex align-items-center gap-2">
                         <label for="chartType" class="form-label form-label-sm mb-0 fs-normal">Chart Type</label>
                         <select id="chartType" class="form-select form-select-sm" style="width: 20rem;">
-                            <option value="balance_lines">COH / ELR / EPF Lines</option>
-                            <option value="balance_stack">COH / ELR / EPF Stacked Bars</option>
+                            <option value="balance_lines">Balance Lines</option>
+                            <option value="balance_stack">Stacked Balance Bars</option>
                             <option value="tfp_line">TFP</option>
                         </select>
                     </div>
@@ -430,9 +478,9 @@
                 <div class="card-body p-0">
                     <div class="results-wrap">
                         <div class="table-responsive">
-                            <table class="table table-striped table-sm mb-0 projection-table">
+                            <table class="table table-striped table-sm mb-0 projection-table projection-results-table">
                                 <colgroup>
-                                    <col span="9" style="width:11.1111%">
+                                    <col span="13">
                                 </colgroup>
                                 <thead class="table-light sticky-top">
                                 <tr>
@@ -441,15 +489,19 @@
                                     <th class="text-end">Net Income</th>
                                     <th class="text-end">Expenses</th>
                                     <th class="text-end">Debt</th>
+                                    <th class="text-end">DCA</th>
+                                    <th class="text-end">Investment gain/loss</th>
                                     <th class="text-end">Closing COH</th>
                                     <th class="text-end">ELR</th>
+                                    <th class="text-end">IVP</th>
                                     <th class="text-end">EPF</th>
+                                    <th class="text-end">WBP</th>
                                     <th class="text-end">TFP</th>
                                 </tr>
                                 </thead>
                                 <tbody id="projectionRows">
                                 <tr>
-                                    <td colspan="9" class="text-center text-secondary py-4">Run a projection to view results.</td>
+                                    <td colspan="13" class="text-center text-secondary py-4">Run a projection to view results.</td>
                                 </tr>
                                 </tbody>
                             </table>
@@ -503,24 +555,24 @@
                     <table class="table table-striped table-sm mb-0 mx-0 px-0 projection-table scenario-comparison-table">
                         <colgroup>
                             <col class="scenario-comparison-month-col">
-                            <col span="8" class="scenario-comparison-value-col">
+                            <col span="12">
                         </colgroup>
                         <thead class="table-light sticky-top">
                         <tr class="text-center">
                             <th rowspan="2">Month</th>
-                            @foreach (['COH', 'ELR', 'EPF', 'TFP'] as $metric)
+                            @foreach (['COH', 'ELR', 'IVP', 'EPF', 'WBP', 'TFP'] as $metric)
                                 <th class="comparison-group-start" colspan="2">{{ $metric }}</th>
                             @endforeach
                         </tr>
                         <tr class="text-center">
-                            @foreach (['COH', 'ELR', 'EPF', 'TFP'] as $metric)
+                            @foreach (['COH', 'ELR', 'IVP', 'EPF', 'WBP', 'TFP'] as $metric)
                                 <th id="comparison-scenario-a" class="comparison-group-start comparison-scenario-a-name">Scenario A</th>
                                 <th id="comparison-scenario-b" class="comparison-scenario-b-name">Scenario B</th>
                             @endforeach
                         </tr>
                         </thead>
                         <tbody id="comparisonRows">
-                        <tr><td colspan="9" class="text-center text-secondary">No comparison data yet.</td></tr>
+                        <tr><td colspan="13" class="text-center text-secondary">No comparison data yet.</td></tr>
                         </tbody>
                     </table>
                 </div>

@@ -30,6 +30,11 @@ class ProjectionModuleTest extends TestCase
             ->assertOk()
             ->assertSee('Scenario Comparison')
             ->assertSee('Contributions')
+            ->assertSee('id="tab-investments"', false)
+            ->assertSee('Opening balance (RM)')
+            ->assertSee('Monthly DCA (RM)')
+            ->assertSee('Assumed annual return (%)')
+            ->assertSee('Investment gain/loss')
             ->assertSee('id="addSalaryContributionBtn"', false)
             ->assertDontSee('Include SOCSO L24 from June 2026')
             ->assertDontSee('Employee EPF (%)')
@@ -42,6 +47,7 @@ class ProjectionModuleTest extends TestCase
         $runResponse = $this->postJson(route('projection.run'), $payload);
         $runResponse->assertOk();
         $runResponse->assertJsonPath('months.0.month', '2026-06');
+        $runResponse->assertJsonPath('summary.final_ivp', 0);
         $runResponse->assertJsonPath(
             'summary.final_tfp',
             $runResponse->json('summary.final_coh') + $runResponse->json('summary.final_elr') + $runResponse->json('summary.final_epf')
@@ -115,6 +121,7 @@ class ProjectionModuleTest extends TestCase
         $secondPayload = $payload;
         $secondPayload['scenario']['starting_coh'] = 1000;
         $secondPayload['scenario']['end_month'] = '2026-09';
+        $secondPayload['investments'] = [['name' => 'Fund', 'opening_balance' => 50, 'monthly_dca' => 25]];
 
         $scenarioB = ProjectionScenario::query()->create([
             'name' => 'Scenario B',
@@ -132,6 +139,77 @@ class ProjectionModuleTest extends TestCase
         $compareResponse->assertJsonCount(4, 'comparisons.1.result.months');
         $compareResponse->assertJsonPath('comparisons.0.result.months.0.month', '2026-06');
         $compareResponse->assertJsonPath('comparisons.1.result.months.3.month', '2026-09');
+        $compareResponse->assertJsonPath('comparisons.1.result.months.3.closing_ivp', 150);
+    }
+
+    public function test_investment_dca_transfers_cash_into_ivp_and_survives_saving_a_scenario(): void
+    {
+        $payload = $this->payload(1, 2);
+        $baseline = $this->postJson(route('projection.run'), $payload)->assertOk();
+        $payload['investments'] = [
+            ['name' => 'Index fund', 'opening_balance' => 250.50, 'monthly_dca' => 100.25],
+            ['name' => 'Bond fund', 'opening_balance' => 49.50, 'monthly_dca' => 24.75],
+        ];
+        $this->postJson(route('projection.run'), $payload)
+            ->assertOk()
+            ->assertJsonPath('summary.final_ivp', 675);
+
+        $save = $this->postJson(route('projection.scenarios.save'), ['name' => 'With investments', ...$payload])
+            ->assertOk();
+
+        $matchesAmount = fn (int|float $expected): \Closure => fn (int|float $actual): bool => (float) $actual === round($expected, 2);
+        $this->getJson(route('projection.scenarios.show', ['scenario' => $save->json('scenario.id')]))
+            ->assertOk()
+            ->assertJsonPath('scenario.parameters_json.investments', array_map(
+                fn (array $investment): array => [...$investment, 'annual_return_percent' => 0],
+                $payload['investments'],
+            ))
+            ->assertJsonPath('result.months.0.opening_ivp', 300)
+            ->assertJsonPath('result.months.0.closing_ivp', 425)
+            ->assertJsonPath('result.months.0.investment_dca', 125)
+            ->assertJsonPath('result.months.0.investment_gain_loss', 0)
+            ->assertJsonPath('result.months.0.closing_coh', $matchesAmount($baseline->json('months.0.closing_coh') - 125))
+            ->assertJsonPath('result.months.0.expenses', $baseline->json('months.0.expenses'))
+            ->assertJsonPath('result.months.2.opening_ivp', 550)
+            ->assertJsonPath('result.summary.final_ivp', 675)
+            ->assertJsonPath('result.summary.final_wbp', $matchesAmount($baseline->json('summary.final_epf') + 675))
+            ->assertJsonPath('result.summary.final_tfp', $matchesAmount($baseline->json('summary.final_tfp') + 300));
+
+        $payload['investments'][0]['monthly_dca'] = -1;
+        $this->postJson(route('projection.run'), $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('investments.0.monthly_dca');
+    }
+
+    public function test_projection_compounds_each_investments_return_before_adding_month_end_dca(): void
+    {
+        $payload = $this->payload(1, 2);
+        $payload['investments'] = [
+            ['name' => 'Growth fund', 'opening_balance' => 1000, 'monthly_dca' => 100, 'annual_return_percent' => 12.68],
+            ['name' => 'Declining fund', 'opening_balance' => 500, 'monthly_dca' => 0, 'annual_return_percent' => -11.36],
+        ];
+        $saved = $this->postJson(route('projection.scenarios.save'), ['name' => 'With returns', ...$payload])->assertOk();
+        $projection = $this->getJson(route('projection.scenarios.show', ['scenario' => $saved->json('scenario.id')]))
+            ->assertOk()
+            ->assertJsonPath('scenario.parameters_json.investments', $payload['investments'])
+            ->assertJsonPath('result.months.0.investment_dca', 100)
+            ->assertJsonPath('result.months.0.investment_gain_loss', 5)
+            ->assertJsonPath('result.months.1.investment_gain_loss', 6.15)
+            ->assertJsonPath('result.months.2.investment_gain_loss', 7.31)
+            ->assertJsonPath('result.summary.final_ivp', 1818.46);
+
+        $payload['investments'] = array_map(
+            fn (array $investment): array => [...$investment, 'annual_return_percent' => 0],
+            $payload['investments'],
+        );
+        $flat = $this->postJson(route('projection.run'), $payload)->assertOk();
+        $projection->assertJsonPath('result.summary.final_coh', $flat->json('summary.final_coh'))
+            ->assertJsonPath('result.summary.final_wbp', round($flat->json('summary.final_wbp') + 18.46, 2))
+            ->assertJsonPath('result.summary.final_tfp', round($flat->json('summary.final_tfp') + 18.46, 2));
+
+        $payload['investments'][0]['annual_return_percent'] = -100.01;
+        $this->postJson(route('projection.run'), $payload)->assertUnprocessable()
+            ->assertJsonValidationErrors('investments.0.annual_return_percent');
     }
 
     private function payload(int $foodCategoryId, int $transportCategoryId): array

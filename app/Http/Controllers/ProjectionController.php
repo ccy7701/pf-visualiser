@@ -152,6 +152,13 @@ class ProjectionController extends Controller
             'scenario.starting_elr' => ['required', 'numeric', 'min:0'],
             'scenario.starting_epf' => ['required', 'numeric', 'min:0'],
 
+            'investments' => ['sometimes', 'array'],
+            'investments.*' => ['required', 'array'],
+            'investments.*.name' => ['required', 'string', 'max:120'],
+            'investments.*.opening_balance' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'investments.*.monthly_dca' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'investments.*.annual_return_percent' => ['nullable', 'numeric', 'min:-100'],
+
             'employment' => ['required', 'array'],
             'employment.salary_schedules' => ['required', 'array', 'min:1'],
             'employment.salary_schedules.*.start_month' => ['required', 'regex:/^\d{4}-\d{2}$/'],

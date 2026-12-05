@@ -10,6 +10,7 @@ use App\Services\Projection\PTPTNCalculator;
 use App\Services\Projection\ProjectionResultBuilder;
 use App\Services\Projection\SalaryCalculator;
 use App\Services\Projection\SalaryContributionCalculator;
+use InvalidArgumentException;
 
 class ProjectionService
 {
@@ -41,6 +42,13 @@ class ProjectionService
         $openingCoh = (float) $scenario['starting_coh'];
         $openingElr = (float) $scenario['starting_elr'];
         $openingEpf = (float) $scenario['starting_epf'];
+        $investments = array_map(fn (array $investment): array => [
+            'balance' => $investment['opening_balance'],
+            'monthly_dca' => $investment['monthly_dca'],
+            'monthly_return' => (1 + $investment['annual_return_percent'] / 100) ** (1 / 12) - 1,
+        ], $normalized['investments']);
+        $openingIvp = array_sum(array_column($investments, 'balance'));
+        $monthlyDca = array_sum(array_column($investments, 'monthly_dca'));
 
         $rows = [];
 
@@ -82,10 +90,24 @@ class ProjectionService
                 - $bnplRepayment
                 - $ptptnRepayment
                 - $oneOffExpense
-                - $elrContribution;
+                - $elrContribution
+                - $monthlyDca;
 
             $closingElr = (float) ($elrMonthProjection['closing_elr'] ?? ($openingElr + $elrContribution));
             $closingEpf = $openingEpf + $employeeEpf + $employerEpf;
+            $investmentGainLoss = 0.0;
+            $closingIvp = 0.0;
+            foreach ($investments as $index => $investment) {
+                $gainLoss = round($investment['balance'] * $investment['monthly_return'], 2);
+                $closingBalance = $investment['balance'] + $gainLoss + $investment['monthly_dca'];
+                $investments[$index]['balance'] = $closingBalance;
+                $investmentGainLoss += $gainLoss;
+                $closingIvp += $closingBalance;
+            }
+            if (! is_finite($closingIvp)) {
+                throw new InvalidArgumentException('Investment returns are too large for the selected projection period.');
+            }
+            $closingWbp = round($closingIvp, 2) + round($closingEpf, 2);
 
             $rows[] = [
                 'month' => $month,
@@ -93,8 +115,12 @@ class ProjectionService
                 'closing_coh' => round($closingCoh, 2),
                 'opening_elr' => round($openingElr, 2),
                 'closing_elr' => round($closingElr, 2),
+                'opening_ivp' => round($openingIvp, 2),
+                'closing_ivp' => round($closingIvp, 2),
                 'opening_epf' => round($openingEpf, 2),
                 'closing_epf' => round($closingEpf, 2),
+                'closing_wbp' => round($closingWbp, 2),
+                'closing_tfp' => round(round($closingCoh, 2) + round($closingElr, 2) + $closingWbp, 2),
                 'gross_income' => round($grossIncome, 2),
                 'net_income' => round($netIncomeDisplay, 2),
                 'allowances' => round($allowances, 2),
@@ -106,6 +132,8 @@ class ProjectionService
                 'ptptn' => round($ptptnRepayment, 2),
                 'debt_servicing' => round($bnplRepayment + $ptptnRepayment, 2),
                 'elr_contribution' => round($elrContribution, 2),
+                'investment_dca' => round($monthlyDca, 2),
+                'investment_gain_loss' => round($investmentGainLoss, 2),
                 'elr_interest' => round((float) ($elrMonthProjection['interest'] ?? 0), 2),
                 'employee_epf' => round($employeeEpf, 2),
                 'employer_epf' => round($employerEpf, 2),
@@ -117,6 +145,7 @@ class ProjectionService
 
             $openingCoh = $closingCoh;
             $openingElr = $closingElr;
+            $openingIvp = $closingIvp;
             $openingEpf = $closingEpf;
         }
 
@@ -151,6 +180,12 @@ class ProjectionService
                 'starting_elr' => (float) ($scenario['starting_elr'] ?? 0),
                 'starting_epf' => (float) ($scenario['starting_epf'] ?? 0),
             ],
+            'investments' => array_values(array_map(fn (array $investment): array => [
+                'name' => trim((string) ($investment['name'] ?? '')),
+                'opening_balance' => round((float) ($investment['opening_balance'] ?? 0), 2),
+                'monthly_dca' => round((float) ($investment['monthly_dca'] ?? 0), 2),
+                'annual_return_percent' => round((float) ($investment['annual_return_percent'] ?? 0), 2),
+            ], array_filter($payload['investments'] ?? [], 'is_array'))),
             'employment' => [
                 'salary_schedules' => $this->normalizeSalarySchedules($employment, $epf),
                 'salary_paid_in_arrears' => filter_var($employment['salary_paid_in_arrears'] ?? false, FILTER_VALIDATE_BOOL),
