@@ -58,7 +58,7 @@
                 <div class="card-body">
                     <div id="actualInputsFieldset">
                         <div class="projection-input-tabs nav" id="vaInputTabs" role="tablist">
-                            <button class="projection-input-tab active" id="va-tab-balances" data-bs-toggle="tab" data-bs-target="#va-pane-balances" type="button" role="tab" aria-controls="va-pane-balances" aria-selected="true" aria-label="COH / ELR / EPF" data-bs-title="COH / ELR / EPF">
+                            <button class="projection-input-tab active" id="va-tab-balances" data-bs-toggle="tab" data-bs-target="#va-pane-balances" type="button" role="tab" aria-controls="va-pane-balances" aria-selected="true" aria-label="Month-End Balances" data-bs-title="Month-End Balances">
                                 <i class="fa-solid fa-wallet"></i>
                             </button>
                             <button class="projection-input-tab" id="va-tab-expenses" data-bs-toggle="tab" data-bs-target="#va-pane-expenses" type="button" role="tab" aria-controls="va-pane-expenses" aria-selected="false" aria-label="Expense Categories" data-bs-title="Expense Categories">
@@ -71,28 +71,23 @@
                                 <div class="input-subcard">
                                     <h2 class="section-subtitle mb-3">Month-End Values</h2>
 
-                                    <label for="actualTfp" class="form-label form-label-sm">TFP</label>
-                                    <div class="input-group input-group-sm mb-3">
-                                        <span class="input-group-text">RM</span>
-                                        <input id="actualTfp" type="text" class="form-control compact-input va-input-control" readonly>
-                                    </div>
-
-                                    <label for="actualClosingCoh" class="form-label form-label-sm">COH</label>
-                                    <div class="input-group input-group-sm mb-3">
-                                        <span class="input-group-text">RM</span>
-                                        <input id="actualClosingCoh" type="text" class="form-control compact-input va-input-control" readonly>
-                                    </div>
-
-                                    <label for="actualClosingElr" class="form-label form-label-sm">ELR</label>
-                                    <div class="input-group input-group-sm mb-3">
-                                        <span class="input-group-text">RM</span>
-                                        <input id="actualClosingElr" type="text" class="form-control compact-input va-input-control" readonly>
-                                    </div>
-
-                                    <label for="actualClosingEpf" class="form-label form-label-sm">EPF</label>
-                                    <div class="input-group input-group-sm mb-1">
-                                        <span class="input-group-text">RM</span>
-                                        <input id="actualClosingEpf" type="text" class="form-control compact-input va-input-control" readonly>
+                                    <div class="row g-2">
+                                        @foreach ([
+                                            'closing_tfp' => ['actualTfp', 'TFP'],
+                                            'closing_wbp' => ['actualWbp', 'WBP'],
+                                            'closing_coh' => ['actualClosingCoh', 'COH'],
+                                            'closing_elr' => ['actualClosingElr', 'ELR'],
+                                            'closing_ivp' => ['actualClosingIvp', 'IVP'],
+                                            'closing_epf' => ['actualClosingEpf', 'EPF'],
+                                        ] as $field => [$inputId, $label])
+                                            <div class="col-6">
+                                                <label for="{{ $inputId }}" class="form-label form-label-sm">{{ $label }}</label>
+                                                <div class="input-group input-group-sm">
+                                                    <span class="input-group-text">RM</span>
+                                                    <input id="{{ $inputId }}" data-actual-balance="{{ $field }}" type="text" class="form-control compact-input va-input-control" readonly>
+                                                </div>
+                                            </div>
+                                        @endforeach
                                     </div>
                                 </div>
                             </div>
@@ -134,32 +129,18 @@
                 <div class="card-body p-0">
                     <div class="results-wrap va-results-wrap">
                         <div class="table-responsive">
-                            <table class="table table-striped table-sm mb-0 projection-table va-comparison-table">
-                                <colgroup>
-                                    <col span="9" style="width:11.1111%">
-                                </colgroup>
+                            <table class="table table-hover table-sm mb-0 va-comparison-table">
                                 <thead class="table-light sticky-top">
-                                <tr class="text-center">
-                                    <th id="th-mth" rowspan="2">Month</th>
-                                    <th id="th-coh" colspan="2">COH</th>
-                                    <th id="th-elr" colspan="2">ELR</th>
-                                    <th id="th-epf" colspan="2">EPF</th>
-                                    <th id="th-tfp" colspan="2">TFP</th>
-                                </tr>
-                                <tr class="text-center">
-                                    <th scope="col">Recorded</th>
-                                    <th scope="col">Variance</th>
-                                    <th scope="col">Recorded</th>
-                                    <th scope="col">Variance</th>
-                                    <th scope="col">Recorded</th>
-                                    <th scope="col">Variance</th>
-                                    <th scope="col">Recorded</th>
-                                    <th scope="col">Variance</th>
+                                <tr>
+                                    <th id="th-mth" scope="col">Month</th>
+                                    @foreach (['COH', 'ELR', 'IVP', 'EPF', 'LFP', 'WBP', 'TFP'] as $metric)
+                                        <th id="th-{{ strtolower($metric) }}" scope="col" class="text-end">{{ $metric }}</th>
+                                    @endforeach
                                 </tr>
                                 </thead>
                                 <tbody id="planActualRows">
                                 <tr>
-                                    <td colspan="9" class="text-center text-secondary py-4">Load a scenario to begin tracking actual values.</td>
+                                    <td colspan="8" class="text-center text-secondary py-4">Load a scenario to begin tracking actual values.</td>
                                 </tr>
                                 </tbody>
                             </table>

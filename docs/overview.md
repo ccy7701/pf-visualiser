@@ -122,7 +122,7 @@ Key characteristics:
 * active actual month values sourced read-only from `history_months`
 * `projection_actual_months` retained only for the legacy write endpoint
 * per-category History expense breakdown support for actual expenses
-* month-level variance display for COH, ELR, EPF, and TFP
+* month-level variance display for COH, ELR, IVP, EPF, LFP, WBP, and TFP
 
 ### Module D: Transportation Log (`transportation-log`)
 

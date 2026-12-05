@@ -47,9 +47,12 @@ class VarianceAnalysisController extends Controller
                 'net_income' => (float) ($row['net_income'] ?? 0),
                 'expenses' => (float) ($row['expenses'] ?? 0),
                 'debt_servicing' => (float) ($row['debt_servicing'] ?? 0),
-                'closing_coh' => (float) ($row['closing_coh'] ?? 0),
-                'closing_elr' => (float) ($row['closing_elr'] ?? 0),
-                'closing_epf' => (float) ($row['closing_epf'] ?? 0),
+                ...$this->positions(
+                    (float) ($row['closing_coh'] ?? 0),
+                    (float) ($row['closing_elr'] ?? 0),
+                    (float) ($row['closing_ivp'] ?? 0),
+                    (float) ($row['closing_epf'] ?? 0),
+                ),
             ];
         }, array_filter($result['months'] ?? [], fn ($row) => is_array($row))));
         $expenseCategories = CategoryCatalog::forType('expense');
@@ -73,6 +76,7 @@ class VarianceAnalysisController extends Controller
                 'month',
                 'closing_coh',
                 'closing_elr',
+                'closing_ivp',
                 'closing_epf',
                 'expense_breakdown_json',
             ])
@@ -84,15 +88,19 @@ class VarianceAnalysisController extends Controller
                     CategoryCatalog::normalizeBreakdown($month->expense_breakdown_json ?? [], $expenseCategories)
                 ),
                 'debt_servicing' => null,
-                'closing_coh' => $month->closing_coh !== null ? (float) $month->closing_coh : null,
-                'closing_elr' => $month->closing_elr !== null ? (float) $month->closing_elr : null,
-                'closing_epf' => $month->closing_epf !== null ? (float) $month->closing_epf : null,
+                ...$this->positions(
+                    $month->closing_coh !== null ? (float) $month->closing_coh : null,
+                    $month->closing_elr !== null ? (float) $month->closing_elr : null,
+                    $month->closing_ivp !== null ? (float) $month->closing_ivp : null,
+                    $month->closing_epf !== null ? (float) $month->closing_epf : null,
+                ),
                 'expense_breakdown' => CategoryCatalog::normalizeBreakdown($month->expense_breakdown_json ?? [], $expenseCategories),
                 'notes' => null,
             ])
             ->values();
 
         return response()->json([
+            'current_month' => now()->format('Y-m'),
             'scenario' => [
                 'id' => $scenario->id,
                 'name' => $scenario->name,
@@ -104,6 +112,19 @@ class VarianceAnalysisController extends Controller
             'projected_months' => $projectedMonths,
             'actual_months' => $actualMonths,
         ]);
+    }
+
+    private function positions(?float $coh, ?float $elr, ?float $ivp, ?float $epf): array
+    {
+        return [
+            'closing_coh' => $coh,
+            'closing_elr' => $elr,
+            'closing_ivp' => $ivp,
+            'closing_epf' => $epf,
+            'closing_lfp' => $coh !== null && $elr !== null ? round($coh + $elr, 2) : null,
+            'closing_wbp' => $ivp !== null && $epf !== null ? round($ivp + $epf, 2) : null,
+            'closing_tfp' => round(($coh ?? 0) + ($elr ?? 0) + ($ivp ?? 0) + ($epf ?? 0), 2),
+        ];
     }
 
     public function saveActuals(Request $request, ProjectionScenario $scenario): JsonResponse

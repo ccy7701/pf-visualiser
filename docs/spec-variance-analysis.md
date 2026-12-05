@@ -16,8 +16,11 @@ The system compares saved projection outputs against History-sourced month-end a
 
 * Cash on Hand (COH)
 * Emergency Liquidity Reserve (ELR)
+* Investment Position (IVP)
 * Employees Provident Fund (EPF)
-* Total financial position (TFP), where `TFP = COH + ELR + EPF`
+* LFP, where `LFP = COH + ELR`
+* Wealth Building Position (WBP), where `WBP = IVP + EPF`
+* Total Financial Position (TFP), where `TFP = COH + ELR + IVP + EPF`
 
 ---
 
@@ -59,9 +62,13 @@ For each projected month, the system shall expose:
 * `debt_servicing`
 * `closing_coh`
 * `closing_elr`
+* `closing_ivp`
 * `closing_epf`
+* `closing_lfp`
+* `closing_wbp`
+* `closing_tfp`
 
-Projection values are read from scenario result cache; if missing, they are regenerated from scenario payload.
+Projection values come from the scenario result cache. The engine regenerates the result from the scenario payload if the cache is missing. Older cached rows that predate investments use zero projected IVP.
 
 ### 3.3 Actual Month Source
 
@@ -69,10 +76,14 @@ The system shall source actual month-end values from History:
 
 * `closing_coh`
 * `closing_elr`
+* `closing_ivp`
 * `closing_epf`
 
 The system shall also expose derived or nullable actual fields:
 
+* `closing_lfp`
+* `closing_wbp`
+* `closing_tfp`
 * `opening_coh`
 * `net_income`
 * `expenses`
@@ -95,19 +106,11 @@ Expense categories use the same category catalog as the History module. Actual `
 
 ### 3.5 Monthly Comparison View
 
-The system shall present month-by-month comparison rows:
+The monthly comparison table starts with Month and groups the remaining columns as COH, ELR, IVP, and EPF, then LFP and WBP, then TFP.
 
-* month label
-* COH (actual vs projected)
-* COH variance
-* ELR (actual vs projected)
-* ELR variance
-* EPF (actual vs projected)
-* EPF variance
-* TFP (actual vs projected)
-* TFP variance
+Each metric cell stacks the History-backed actual value, the saved projected value, and the signed variance.
 
-Each metric value cell displays both the History-backed actual value and the saved projected value; its adjacent variance cell displays the signed delta.
+Completed months label the saved projection as Target. The whole row is tinted green when actual TFP exceeds the target and red when it falls short. A month on target or without actuals has a status label and a neutral background. The current month and later months use the Projected label.
 
 ### 3.6 Read-Only Actuals
 
@@ -115,8 +118,8 @@ The Variance Analysis UI shall not provide manual actual-value inputs or a save-
 
 Read-only actual panes include:
 
-* COH / ELR / EPF values from History for the selected month
-* TFP derived from History COH, ELR, and EPF values for the selected month
+* COH, ELR, IVP, and EPF values from History for the selected month
+* WBP and TFP derived from the selected month's History balances
 * expense category values from History for the selected month
 * a source label indicating whether a History record exists for the selected month
 
@@ -136,12 +139,16 @@ Applied independently for:
 
 * COH variance: `actual.closing_coh - projected.closing_coh`
 * ELR variance: `actual.closing_elr - projected.closing_elr`
+* IVP variance: `actual.closing_ivp - projected.closing_ivp`
 * EPF variance: `actual.closing_epf - projected.closing_epf`
-* TFP variance: `actual TFP - projected TFP`, where `TFP = closing_coh + closing_elr + closing_epf`
+* LFP variance: `actual LFP - projected LFP`
+* WBP variance: `actual WBP - projected WBP`
+* TFP variance: `actual TFP - projected TFP`
 
 ### 4.2 Variance Display Rule
 
 If actual value is absent (`null`), variance is displayed as `-`.
+Actual LFP requires COH and ELR, and actual WBP requires IVP and EPF. For a saved History month, actual TFP sums the available balances.
 
 If actual value is present:
 
@@ -176,6 +183,7 @@ Variance Analysis uses `history_months` as the active source for actual values:
 | month                  | month match against projected rows |
 | closing_coh            | actual COH |
 | closing_elr            | actual ELR |
+| closing_ivp            | actual IVP |
 | closing_epf            | actual EPF |
 | expense_breakdown_json | actual expense breakdown |
 
@@ -226,6 +234,7 @@ Scenario delete behavior:
 
 `GET /variance-analysis/scenarios/{scenario}` returns:
 
+* `current_month` in the application's timezone
 * `scenario`
 * `expense_categories[]`
 * `history_months[]`
@@ -241,7 +250,11 @@ Scenario delete behavior:
 * `debt_servicing`
 * `closing_coh`
 * `closing_elr`
+* `closing_ivp`
 * `closing_epf`
+* `closing_lfp`
+* `closing_wbp`
+* `closing_tfp`
 
 `actual_months[]` fields:
 
@@ -252,7 +265,11 @@ Scenario delete behavior:
 * `debt_servicing`
 * `closing_coh`
 * `closing_elr`
+* `closing_ivp`
 * `closing_epf`
+* `closing_lfp`
+* `closing_wbp`
+* `closing_tfp`
 * `expense_breakdown[]`
 * `notes`
 
@@ -314,7 +331,7 @@ Responsibilities in this module context:
 2. User selects and loads a saved projection scenario.
 3. System returns projected baseline rows plus History-backed actual rows.
 4. User selects a month row.
-5. UI displays read-only COH, ELR, EPF, and expense category values from History.
+5. UI displays read-only month-end balances and expense category values from History.
 6. UI computes variance immediately against projected values.
 7. User edits actual values in History if the History record needs correction.
 

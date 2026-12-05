@@ -459,8 +459,6 @@
 
         #projectionRows td:first-child,
         #projectionRows td:last-child,
-        #planActualRows td:first-child,
-        #planActualRows td:last-child,
         .results-wrap thead th:first-child,
         .results-wrap thead th:last-child {
             padding-left: 0.85rem;
@@ -542,37 +540,80 @@
             overflow: hidden;
             text-overflow: ellipsis;
         }
-        #planActualRows td.va-month-cell,
-        #planActualRows td.va-metric-cell,
-        #planActualRows td.va-variance-cell {
-            text-align: left;
-            vertical-align: middle;
+        .va-comparison-table {
+            min-width: 48rem;
+            font-variant-numeric: tabular-nums;
         }
-        #planActualRows td.va-variance-cell.va-positive {
-            color: #198754;
+        .va-comparison-table th,
+        .va-comparison-table td {
+            padding: 0.65rem;
+        }
+        .va-comparison-table .va-month-cell {
             font-weight: 600;
         }
-        #planActualRows td.va-variance-cell.va-negative {
-            color: #dc3545;
-            font-weight: 600;
+        .va-comparison-table .va-month-outcome {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 400;
+            margin-block-start: 0.2rem;
+            color: var(--va-outcome-color, var(--bs-secondary-color));
         }
-        .va-comparison-table thead th {
-            border: 1px solid #d7dde3;
+        .va-comparison-table .va-above-target {
+            --bs-table-bg: var(--bs-success-bg-subtle);
+            --va-outcome-color: var(--bs-success-text-emphasis);
         }
-        [data-bs-theme="dark"] .va-comparison-table thead th {
-            border-color: #3f464d;
+        .va-comparison-table .va-below-target {
+            --bs-table-bg: var(--bs-danger-bg-subtle);
+            --va-outcome-color: var(--bs-danger-text-emphasis);
         }
-        #planActualRows .va-metric-cell .va-value {
+        .va-comparison-table .va-selected .va-month-cell {
+            border-inline-start: 3px solid var(--bs-primary);
+        }
+        .va-comparison-table #th-lfp,
+        .va-comparison-table #th-tfp,
+        .va-comparison-table .va-metric-cell:nth-last-child(3),
+        .va-comparison-table .va-metric-cell:last-child {
+            border-inline-start: 1px solid var(--bs-border-color);
+        }
+        .va-comparison-table .va-value {
             display: block;
             font-weight: 600;
             line-height: 1.25;
         }
-        #planActualRows .va-metric-cell .va-projected {
+        .va-comparison-table .va-projected {
             display: block;
-            font-size: 0.78rem;
-            color: #6c757d;
-            line-height: 1.2;
-            margin-top: 0.1rem;
+            font-size: 0.75rem;
+            color: var(--bs-secondary-color);
+            margin-block-start: 0.15rem;
+        }
+        .va-comparison-table .va-variance {
+            display: inline-block;
+            margin-block-start: 0.3rem;
+            padding: 0.1rem 0.4rem;
+            border: 1px solid var(--bs-border-color);
+            border-radius: 0.3rem;
+            background-color: var(--bs-body-bg);
+            color: var(--bs-secondary-color);
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .va-comparison-table .va-variance.va-positive {
+            border-color: transparent;
+            background-color: var(--bs-success-bg-subtle);
+            color: var(--bs-success-text-emphasis);
+        }
+        .va-comparison-table .va-variance.va-negative {
+            border-color: transparent;
+            background-color: var(--bs-danger-bg-subtle);
+            color: var(--bs-danger-text-emphasis);
+        }
+        .va-comparison-table .va-past-month .va-variance.va-positive {
+            background-color: var(--bs-success-text-emphasis);
+            color: var(--bs-body-bg);
+        }
+        .va-comparison-table .va-past-month .va-variance.va-negative {
+            background-color: var(--bs-danger-text-emphasis);
+            color: var(--bs-body-bg);
         }
         .chart-wrap {
             position: relative;
@@ -609,9 +650,6 @@
         [data-bs-theme="dark"] #statusMessage {
             background: rgba(30, 30, 30, 0.95);
             color: #e0e0e0;
-        }
-        [data-bs-theme="dark"] #planActualRows .va-metric-cell .va-projected {
-            color: #adb5bd;
         }
         [data-bs-theme="dark"] body::before {
             background: linear-gradient(to right, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0));

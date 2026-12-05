@@ -2,12 +2,14 @@
     const config = window.varianceAnalysisConfig || {};
     const scenarios = config.initialScenarios || [];
     const showScenarioBase = config.showScenarioBase || '';
+    const balanceFields = ['closing_coh', 'closing_elr', 'closing_ivp', 'closing_epf', 'closing_lfp', 'closing_wbp', 'closing_tfp'];
 
     const money = new Intl.NumberFormat('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const monthLabelFormatter = new Intl.DateTimeFormat('en-MY', { month: 'short', year: 'numeric' });
     let expenseCategories = Array.isArray(config.expenseCategories) ? config.expenseCategories : [];
 
     let loadedScenarioId = null;
+    let currentMonth = '';
     let projectedMonths = [];
     let actualByMonth = new Map();
     let selectedMonth = null;
@@ -32,19 +34,6 @@
 
     function formatAmountOrDash(value) {
         return value === null || value === undefined ? '-' : money.format(toNumber(value, 0));
-    }
-
-    function hasAnyBalanceValue(row) {
-        return row
-            && [row.closing_coh, row.closing_elr, row.closing_epf].some((value) => value !== null && value !== undefined);
-    }
-
-    function tfpFromBalances(row) {
-        if (!hasAnyBalanceValue(row)) return null;
-
-        return toNumber(row.closing_coh, 0)
-            + toNumber(row.closing_elr, 0)
-            + toNumber(row.closing_epf, 0);
     }
 
     function setStatus(message, isError = false) {
@@ -104,9 +93,7 @@
             net_income: row.net_income ?? null,
             expenses: row.expenses ?? null,
             debt_servicing: row.debt_servicing ?? null,
-            closing_coh: row.closing_coh ?? null,
-            closing_elr: row.closing_elr ?? null,
-            closing_epf: row.closing_epf ?? null,
+            ...Object.fromEntries(balanceFields.map((field) => [field, row[field] ?? null])),
             notes: row.notes || null,
             expense_breakdown: normalizeExpenseBreakdown(row.expense_breakdown),
         };
@@ -177,40 +164,24 @@
     function renderActualInputs() {
         const fieldset = document.getElementById('actualInputsFieldset');
         const monthDisplay = document.getElementById('targetMonthDisplay');
-        const closingCohInput = document.getElementById('actualClosingCoh');
-        const closingElrInput = document.getElementById('actualClosingElr');
-        const closingEpfInput = document.getElementById('actualClosingEpf');
-        const tfpInput = document.getElementById('actualTfp');
 
-        if (!fieldset || !monthDisplay || !closingCohInput || !closingElrInput || !closingEpfInput || !tfpInput) {
-            return;
-        }
+        if (!fieldset || !monthDisplay) return;
 
         const isReady = loadedScenarioId !== null && projectedMonths.length > 0 && selectedMonth !== null;
-        fieldset.querySelectorAll('.va-input-control').forEach((input) => {
+        const actual = isReady ? ensureActualMonth(selectedMonth) : null;
+        fieldset.querySelectorAll('[data-actual-balance]').forEach((input) => {
             input.disabled = !isReady;
+            input.value = actual ? formatAmountOrDash(actual[input.dataset.actualBalance]) : '';
         });
 
-        if (!isReady) {
-            closingCohInput.value = '';
-            closingElrInput.value = '';
-            closingEpfInput.value = '';
-            tfpInput.value = '';
+        if (!actual) {
             monthDisplay.textContent = '-';
             updateExpensesTotalDisplay(0);
             document.getElementById('actualExpenseCategoryRows').innerHTML = '';
             return;
         }
 
-        const month = selectedMonth;
-        monthDisplay.textContent = formatMonthLabel(month);
-        const actual = ensureActualMonth(month);
-
-        closingCohInput.value = actual.closing_coh === null ? '' : money.format(actual.closing_coh);
-        closingElrInput.value = actual.closing_elr === null ? '' : money.format(actual.closing_elr);
-        closingEpfInput.value = actual.closing_epf === null ? '' : money.format(actual.closing_epf);
-        tfpInput.value = formatAmountOrDash(tfpFromBalances(actual));
-
+        monthDisplay.textContent = formatMonthLabel(selectedMonth);
         const totalExpenses = recalculateActualExpenses(actual);
         updateExpensesTotalDisplay(totalExpenses);
         renderExpenseCategoryRows(actual);
@@ -234,6 +205,13 @@
         return { text: formatVariance(delta), className: '' };
     }
 
+    function targetOutcome(actualTfp, targetTfp) {
+        if (actualTfp == null) return { label: 'No actuals', className: '' };
+        if (actualTfp > targetTfp) return { label: 'TFP above target', className: 'va-above-target' };
+        if (actualTfp < targetTfp) return { label: 'TFP below target', className: 'va-below-target' };
+        return { label: 'TFP on target', className: '' };
+    }
+
     function renderRows() {
         const tbody = document.getElementById('planActualRows');
         if (!tbody) return;
@@ -241,42 +219,45 @@
         tbody.innerHTML = '';
 
         if (!projectedMonths.length) {
-            tbody.innerHTML = '<tr><td colspan="9" class="text-center text-secondary py-4">No projected months found for this scenario.</td></tr>';
+            tbody.innerHTML = `<tr><td colspan="${balanceFields.length + 1}" class="text-center text-secondary py-4">No projected months found for this scenario.</td></tr>`;
             return;
         }
 
-        function metricCellHtml(actualValue, projectedValue) {
+        function metricCellHtml(actualValue, projectedValue, baselineLabel) {
+            const variance = varianceCell(actualValue, projectedValue);
+
             return `
-                <span class="va-value">Actual: ${formatAmountOrDash(actualValue)}</span>
-                <span class="va-projected">Projected: ${money.format(toNumber(projectedValue, 0))}</span>
+                <td class="va-metric-cell text-end">
+                    <span class="va-value"><span class="visually-hidden">Actual </span>${formatAmountOrDash(actualValue)}</span>
+                    <span class="va-projected">${baselineLabel} ${formatAmountOrDash(projectedValue)}</span>
+                    <span class="va-variance ${variance.className}">
+                        <span class="visually-hidden">Variance </span>${variance.text}
+                    </span>
+                </td>
             `;
         }
 
         projectedMonths.forEach((projected) => {
             const actual = actualByMonth.get(projected.month) || normalizeActualRow({ month: projected.month }, projected.month);
-            const cohVariance = varianceCell(actual.closing_coh, projected.closing_coh);
-            const elrVariance = varianceCell(actual.closing_elr, projected.closing_elr);
-            const epfVariance = varianceCell(actual.closing_epf, projected.closing_epf);
-            const actualTfp = tfpFromBalances(actual);
-            const projectedTfp = tfpFromBalances(projected);
-            const tfpVariance = varianceCell(actualTfp, projectedTfp);
+            const isPastMonth = projected.month < currentMonth;
+            const baselineLabel = isPastMonth ? 'Target' : 'Projected';
+            const outcome = isPastMonth ? targetOutcome(actual.closing_tfp, projected.closing_tfp) : null;
+            const balanceCells = balanceFields.map((field) => metricCellHtml(actual[field], projected[field], baselineLabel)).join('');
 
             const row = document.createElement('tr');
             const isSelected = projected.month === selectedMonth;
 
-            row.classList.toggle('table-primary', isSelected);
+            row.classList.toggle('va-past-month', isPastMonth);
+            row.classList.toggle('va-selected', isSelected);
+            if (outcome?.className) row.classList.add(outcome.className);
             row.style.cursor = 'pointer';
 
             row.innerHTML = `
-                <td class="va-month-cell">${formatMonthLabel(projected.month)}</td>
-                <td class="va-metric-cell">${metricCellHtml(actual.closing_coh, projected.closing_coh)}</td>
-                <td class="va-variance-cell ${cohVariance.className}">${cohVariance.text}</td>
-                <td class="va-metric-cell">${metricCellHtml(actual.closing_elr, projected.closing_elr)}</td>
-                <td class="va-variance-cell ${elrVariance.className}">${elrVariance.text}</td>
-                <td class="va-metric-cell">${metricCellHtml(actual.closing_epf, projected.closing_epf)}</td>
-                <td class="va-variance-cell ${epfVariance.className}">${epfVariance.text}</td>
-                <td class="va-metric-cell">${metricCellHtml(actualTfp, projectedTfp)}</td>
-                <td class="va-variance-cell ${tfpVariance.className}">${tfpVariance.text}</td>
+                <th scope="row" class="va-month-cell">
+                    ${formatMonthLabel(projected.month)}
+                    ${outcome ? `<span class="va-month-outcome">${outcome.label}</span>` : ''}
+                </th>
+                ${balanceCells}
             `;
 
             row.addEventListener('click', () => {
@@ -309,6 +290,7 @@
         }
 
         loadedScenarioId = Number(data?.scenario?.id || 0);
+        currentMonth = data.current_month || '';
         expenseCategories = Array.isArray(data?.expense_categories) ? data.expense_categories : expenseCategories;
         projectedMonths = Array.isArray(data?.projected_months) ? data.projected_months : [];
         actualByMonth = buildActualByMonth(data?.actual_months || []);
