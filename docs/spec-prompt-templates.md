@@ -139,10 +139,10 @@ LFP, WBP, and TFP are always derived:
 ```text
 LFP = COH + ELR
 WBP = IVP + EPF
-TFP = LFP + EPF
+TFP = LFP + WBP
 ```
 
-If one of the required source positions is unavailable, the corresponding derived position is reported as unavailable.
+If one of the required source positions is unavailable, the corresponding derived position is reported as unavailable. When IVP is missing, TFP still includes LFP and EPF if both are available.
 
 ---
 

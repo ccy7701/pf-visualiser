@@ -123,7 +123,7 @@ class PromptTemplateTest extends TestCase
             'month' => '2026-06',
             'closing_coh' => 496.37,
             'closing_elr' => 445.48,
-            'closing_ivp' => 0,
+            'closing_ivp' => 20,
             'closing_epf' => 0,
         ]);
         HistoryMonth::query()->create([
@@ -147,9 +147,9 @@ class PromptTemplateTest extends TestCase
         $prompt = $response->json('prompt');
         $this->assertStringContainsString('The month of July 2026 is over.', $prompt);
         $this->assertStringContainsString('EOTM JULY 2026 POSITIONS, COMPARED WITH JUNE 2026:', $prompt);
-        $this->assertStringContainsString('TFP RM1797.17 (up from RM941.85)', $prompt);
-        $this->assertStringContainsString('IVP RM105.25 (up from RM0.00)', $prompt);
-        $this->assertStringContainsString('WBP RM537.25 (up from RM0.00)', $prompt);
+        $this->assertStringContainsString('TFP RM1902.42 (up from RM961.85)', $prompt);
+        $this->assertStringContainsString('IVP RM105.25 (up from RM20.00)', $prompt);
+        $this->assertStringContainsString('WBP RM537.25 (up from RM20.00)', $prompt);
         $this->assertStringContainsString('LFP RM1365.17 (up from RM941.85)', $prompt);
         $this->assertStringContainsString('TOTAL EXPENSES AT RM0.00:', $prompt);
         $this->assertStringNotContainsString('{{', $prompt);

@@ -114,8 +114,8 @@
         return (items || []).reduce((carry, item) => carry + toNumber(item.amount, 0), 0);
     }
 
-    function balanceTotalFromValues(closingCoh, closingElr, closingEpf) {
-        return toNumber(closingCoh, 0) + toNumber(closingElr, 0) + toNumber(closingEpf, 0);
+    function balanceTotalFromValues(closingCoh, closingElr, closingIvp, closingEpf) {
+        return toNumber(closingCoh, 0) + toNumber(closingElr, 0) + toNumber(closingIvp, 0) + toNumber(closingEpf, 0);
     }
 
     function lfpFromValues(closingCoh, closingElr) {
@@ -129,7 +129,7 @@
     function balanceTotalForRow(row) {
         if (!row) return 0;
 
-        return balanceTotalFromValues(row.closing_coh, row.closing_elr, row.closing_epf);
+        return balanceTotalFromValues(row.closing_coh, row.closing_elr, row.closing_ivp, row.closing_epf);
     }
 
     function currentMonthKey() {
@@ -162,7 +162,7 @@
         const retirementBalances = latestKnownRetirementBalances(row.month);
         const currentTotal = row.has_record
             ? balanceTotalForRow(row)
-            : balanceTotalFromValues(counterSnapshot.actual_counter, retirementBalances.elr, retirementBalances.epf);
+            : balanceTotalFromValues(counterSnapshot.actual_counter, retirementBalances.elr, 0, retirementBalances.epf);
 
         return currentTotal + toNumber(counterSnapshot.accrued_salary, 0);
     }
@@ -358,7 +358,7 @@
         const closingEpf = document.getElementById('closingEpfInput')?.value;
         const closingIvp = document.getElementById('closingIvpInput')?.value;
 
-        if (totalInput) totalInput.value = balanceTotalFromValues(closingCoh, closingElr, closingEpf).toFixed(2);
+        if (totalInput) totalInput.value = balanceTotalFromValues(closingCoh, closingElr, closingIvp, closingEpf).toFixed(2);
         if (wbpInput) {
             wbpInput.value = closingIvp && closingEpf
                 ? (Number(closingIvp) + Number(closingEpf)).toFixed(2)

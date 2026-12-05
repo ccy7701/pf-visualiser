@@ -19,7 +19,7 @@ The system visualises a rolling month window (13 months by default, configurable
 * Employees Provident Fund (EPF)
 * total expenses
 * total income
-* Total Financial Position (TFP), where `TFP = COH + ELR + EPF`
+* Total Financial Position (TFP), where `TFP = LFP + WBP = COH + ELR + IVP + EPF`
 
 The most recent month is displayed on the right. Moving left goes backward through the prior months, one month per step.
 
@@ -179,7 +179,7 @@ Total Income = sum(income_category_amounts[].amount)
 
 The visualisation selector shall provide:
 
-* **TFP Trend**: line graph of `COH + ELR + EPF`
+* **TFP Trend**: line graph of `COH + ELR + IVP + EPF`
 * **WBP and LFP**: stacked balance bars
 * **Income and Expenses**: grouped income/expense bars
 * **Expense Category Grid**: 10x10 square waffle chart for the selected month

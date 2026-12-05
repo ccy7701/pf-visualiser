@@ -116,7 +116,7 @@ class PromptComposerService
     {
         $lfp = $coh !== null && $elr !== null ? $coh + $elr : null;
         $wbp = $ivp !== null && $epf !== null ? round($ivp + $epf, 2) : null;
-        $tfp = $lfp !== null && $epf !== null ? $lfp + $epf : null;
+        $tfp = $lfp !== null && $epf !== null ? round($lfp + ($wbp ?? $epf), 2) : null;
 
         return compact('coh', 'elr', 'ivp', 'epf', 'lfp', 'wbp', 'tfp');
     }
