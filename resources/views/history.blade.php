@@ -182,8 +182,7 @@
                             <div class="history-visualisation-switcher">
                                 <select id="historyVisualisationSelect" class="form-select form-select-sm history-visualisation-select" aria-label="History visualisation">
                                     <option value="coh" selected>TFP Trend</option>
-                                    <option value="coh-breakdown">COH, ELR and EPF</option>
-                                    <option value="wealth-position">IVP and WBP Trend</option>
+                                    <option value="coh-breakdown">WBP and LFP</option>
                                     <option value="income-expense">Income and Expenses</option>
                                     <option value="expense-category">Expense Category Grid</option>
                                     <option value="expense-category-trend">Expense Category Trend</option>
@@ -208,17 +207,12 @@
                     </div>
                     <div id="historyCohBreakdownPane" class="history-visualisation-pane d-none">
                         <div class="history-chart-wrap history-chart-wrap-compact">
-                            <canvas id="historyCohBreakdownChart"></canvas>
+                            <canvas id="historyCohBreakdownChart" role="img" aria-label="Monthly balances stacked by WBP and LFP"></canvas>
                         </div>
                     </div>
                     <div id="historyIncomeExpensePane" class="history-visualisation-pane d-none">
                         <div class="history-chart-wrap history-chart-wrap-compact">
                             <canvas id="historyIncomeExpenseChart"></canvas>
-                        </div>
-                    </div>
-                    <div id="historyWealthPositionPane" class="history-visualisation-pane d-none">
-                        <div class="history-chart-wrap">
-                            <canvas id="historyWealthPositionChart" role="img" aria-label="Month-end IVP and WBP trend"></canvas>
                         </div>
                     </div>
                     <div id="historyExpenseCategoryPane" class="history-visualisation-pane d-none">

@@ -55,7 +55,8 @@ class HistoryModuleTest extends TestCase
                 'for="closingIvpInput"',
                 'for="closingEpfInput"',
             ], false)
-            ->assertSee('IVP and WBP Trend')
+            ->assertSee('WBP and LFP')
+            ->assertDontSee('IVP and WBP Trend')
             ->assertSee('Expense Category Grid')
             ->assertSee('Expense Category Trend')
             ->assertSee('<select id="expenseCategoryTrendSelect"', false)

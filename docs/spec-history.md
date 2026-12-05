@@ -180,7 +180,7 @@ Total Income = sum(income_category_amounts[].amount)
 The visualisation selector shall provide:
 
 * **TFP Trend**: line graph of `COH + ELR + EPF`
-* **COH, ELR and EPF**: stacked balance bars
+* **WBP and LFP**: stacked balance bars
 * **Income and Expenses**: grouped income/expense bars
 * **Expense Category Grid**: 10x10 square waffle chart for the selected month
 * **Expense Category Trend**: line graph of one selected expense category over time
@@ -196,8 +196,10 @@ TFP Trend rules:
 
 Balance-breakdown rules:
 
-* render COH, ELR, and EPF as one stacked bar per month
-* show total TFP in the tooltip footer
+* render one stacked bar per month with segments for WBP (IVP + EPF) and LFP (COH + ELR)
+* show the hovered segment's total and its two component balances in the tooltip
+* split the hovered segment into proportional component bands when the component balances have the same sign or one is zero
+* omit a segment when either of its component balances is missing
 
 Income and expense chart rules:
 

@@ -7,10 +7,19 @@
 
     const expenseCategories = config.expenseCategories || [];
     const incomeCategories = config.incomeCategories || [];
+    const balanceComponents = {
+        WBP: [
+            { label: 'IVP', field: 'closing_ivp', color: '#86efac' },
+            { label: 'EPF', field: 'closing_epf', color: '#34b399' },
+        ],
+        LFP: [
+            { label: 'COH', field: 'closing_coh', color: '#93c5fd' },
+            { label: 'ELR', field: 'closing_elr', color: '#5fa1f3' },
+        ],
+    };
 
     let cohChart = null;
     let cohBreakdownChart = null;
-    let wealthPositionChart = null;
     let incomeExpenseChart = null;
     let expenseCategoryTrendChart = null;
     let months = [];
@@ -107,6 +116,14 @@
 
     function balanceTotalFromValues(closingCoh, closingElr, closingEpf) {
         return toNumber(closingCoh, 0) + toNumber(closingElr, 0) + toNumber(closingEpf, 0);
+    }
+
+    function lfpFromValues(closingCoh, closingElr) {
+        if (closingCoh == null || closingCoh === '' || closingElr == null || closingElr === '') {
+            return null;
+        }
+
+        return Number(closingCoh) + Number(closingElr);
     }
 
     function balanceTotalForRow(row) {
@@ -348,9 +365,7 @@
                 : '';
         }
         if (lfpInput) {
-            lfpInput.value = closingCoh && closingElr
-                ? (Number(closingCoh) + Number(closingElr)).toFixed(2)
-                : '';
+            lfpInput.value = lfpFromValues(closingCoh, closingElr)?.toFixed(2) ?? '';
         }
     }
 
@@ -518,6 +533,49 @@
         });
     }
 
+    const balanceBreakdownHover = {
+        id: 'historyBalanceBreakdownHover',
+        afterDatasetsDraw(chart) {
+            const active = chart.getActiveElements()[0];
+            if (!active) return;
+
+            const row = months[active.index];
+            const components = balanceComponents[chart.data.datasets[active.datasetIndex].label];
+            const amounts = components.map(({ field }) => row[field]);
+            const [first, second] = amounts;
+            const total = first + second;
+
+            // Opposite signs offset each other and cannot be drawn as portions of the net segment.
+            if (first == null || second == null || total === 0 || first * second < 0) return;
+
+            const { ctx } = chart;
+            const { x, y, base, width } = active.element.getProps(['x', 'y', 'base', 'width']);
+            const boundary = base + (y - base) * (first / total);
+            const edges = [base, boundary, y];
+
+            ctx.save();
+            ctx.font = '600 10px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            components.forEach(({ label, color }, index) => {
+                const top = Math.min(edges[index], edges[index + 1]);
+                const height = Math.abs(edges[index + 1] - edges[index]);
+                if (height === 0) return;
+
+                ctx.fillStyle = color;
+                ctx.fillRect(x - width / 2, top, width, height);
+
+                if (height >= 14 && width >= ctx.measureText(label).width + 4) {
+                    ctx.fillStyle = '#102a43';
+                    ctx.fillText(label, x, top + height / 2);
+                }
+            });
+
+            ctx.restore();
+        },
+    };
+
     function renderCohBreakdownChart() {
         const canvas = document.getElementById('historyCohBreakdownChart');
         if (!canvas || typeof Chart === 'undefined') return;
@@ -529,13 +587,14 @@
         const options = applySharedXAxisOptions(baseChartOptions(), 44);
         options.scales.x.stacked = true;
         options.scales.y.stacked = true;
+        options.datasets = { bar: { borderWidth: 1, categoryPercentage: 0.72, barPercentage: 0.78 } };
+        options.interaction = { mode: 'nearest', intersect: true };
         options.plugins.legend.display = true;
         options.plugins.legend.position = 'top';
-        options.plugins.tooltip.callbacks.label = (context) => `${context.dataset.label}: RM ${money.format(context.parsed.y)}`;
-        options.plugins.tooltip.callbacks.footer = (tooltipItems) => {
-            const dataIndex = tooltipItems[0]?.dataIndex;
-            const row = Number.isInteger(dataIndex) ? months[dataIndex] : null;
-            return row ? `Total: RM ${money.format(balanceTotalForRow(row))}` : '';
+        options.plugins.tooltip.callbacks.afterLabel = ({ dataset, dataIndex }) => {
+            const row = months[dataIndex];
+
+            return balanceComponents[dataset.label].map(({ label, field }) => `${label}: RM ${money.format(row[field])}`);
         };
 
         cohBreakdownChart = new Chart(canvas, {
@@ -544,75 +603,26 @@
                 labels: months.map((row) => formatMonthLabel(row.month)),
                 datasets: [
                     {
-                        label: 'COH',
-                        data: months.map((row) => toNumber(row.closing_coh, 0)),
-                        backgroundColor: 'rgba(13, 110, 253, 0.76)',
-                        borderColor: '#0d6efd',
-                        borderWidth: 1,
-                        stack: 'balances',
-                        categoryPercentage: 0.72,
-                        barPercentage: 0.78,
-                    },
-                    {
-                        label: 'ELR',
-                        data: months.map((row) => toNumber(row.closing_elr, 0)),
+                        label: 'WBP',
+                        data: months.map((row) => row.closing_wbp),
                         backgroundColor: 'rgba(25, 135, 84, 0.72)',
                         borderColor: '#198754',
-                        borderWidth: 1,
-                        stack: 'balances',
-                        categoryPercentage: 0.72,
-                        barPercentage: 0.78,
                     },
                     {
-                        label: 'EPF',
-                        data: months.map((row) => toNumber(row.closing_epf, 0)),
-                        backgroundColor: 'rgba(111, 66, 193, 0.72)',
-                        borderColor: '#6f42c1',
-                        borderWidth: 1,
-                        stack: 'balances',
-                        categoryPercentage: 0.72,
-                        barPercentage: 0.78,
+                        label: 'LFP',
+                        data: months.map((row) => lfpFromValues(row.closing_coh, row.closing_elr)),
+                        backgroundColor: 'rgba(13, 110, 253, 0.76)',
+                        borderColor: '#0d6efd',
                     },
                 ],
             },
             options,
             plugins: [
+                balanceBreakdownHover,
                 createHistoryAxisLabelPlugin('historyCohBreakdownLabels', (row) => [
                     { text: formatAxisMonth(row.month), color: '#212529' },
                 ]),
             ],
-        });
-    }
-
-    function renderWealthPositionChart() {
-        const canvas = document.getElementById('historyWealthPositionChart');
-        if (!canvas || typeof Chart === 'undefined') return;
-
-        wealthPositionChart?.destroy();
-
-        const options = baseChartOptions();
-        options.plugins.legend.display = true;
-
-        wealthPositionChart = new Chart(canvas, {
-            type: 'line',
-            data: {
-                labels: months.map((row) => formatMonthLabel(row.month)),
-                datasets: [
-                    {
-                        label: 'IVP',
-                        data: months.map((row) => row.closing_ivp),
-                        borderColor: '#6f42c1',
-                        backgroundColor: '#6f42c1',
-                    },
-                    {
-                        label: 'WBP',
-                        data: months.map((row) => row.closing_wbp),
-                        borderColor: '#198754',
-                        backgroundColor: '#198754',
-                    },
-                ],
-            },
-            options,
         });
     }
 
@@ -798,7 +808,7 @@
     }
 
     function setActiveVisualisation(value) {
-        activeHistoryVisualisation = ['coh', 'coh-breakdown', 'wealth-position', 'income-expense', 'expense-category', 'expense-category-trend'].includes(value) ? value : 'coh';
+        activeHistoryVisualisation = ['coh', 'coh-breakdown', 'income-expense', 'expense-category', 'expense-category-trend'].includes(value) ? value : 'coh';
 
         const subtitleLabel = document.getElementById('historyVisualisationSubtitleLabel');
         if (subtitleLabel) {
@@ -807,7 +817,6 @@
 
         document.getElementById('historyCohPane')?.classList.toggle('d-none', activeHistoryVisualisation !== 'coh');
         document.getElementById('historyCohBreakdownPane')?.classList.toggle('d-none', activeHistoryVisualisation !== 'coh-breakdown');
-        document.getElementById('historyWealthPositionPane')?.classList.toggle('d-none', activeHistoryVisualisation !== 'wealth-position');
         document.getElementById('historyIncomeExpensePane')?.classList.toggle('d-none', activeHistoryVisualisation !== 'income-expense');
         document.getElementById('historyExpenseCategoryPane')?.classList.toggle('d-none', activeHistoryVisualisation !== 'expense-category');
         document.getElementById('historyExpenseCategoryTrendPane')?.classList.toggle('d-none', activeHistoryVisualisation !== 'expense-category-trend');
@@ -824,8 +833,6 @@
             renderCohChart();
         } else if (activeHistoryVisualisation === 'coh-breakdown') {
             renderCohBreakdownChart();
-        } else if (activeHistoryVisualisation === 'wealth-position') {
-            renderWealthPositionChart();
         } else if (activeHistoryVisualisation === 'income-expense') {
             renderIncomeExpenseChart();
         } else if (activeHistoryVisualisation === 'expense-category') {
