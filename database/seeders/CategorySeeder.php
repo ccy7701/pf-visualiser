@@ -63,5 +63,8 @@ class CategorySeeder extends Seeder
                 'type' => 'income',
             ]);
         }
+
+        Category::query()->firstOrCreate(['name' => 'Investment Losses', 'type' => 'expense']);
+        Category::query()->firstOrCreate(['name' => 'Investment Returns', 'type' => 'income']);
     }
 }

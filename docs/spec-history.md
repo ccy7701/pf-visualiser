@@ -62,6 +62,7 @@ Expense categories:
 * Payments
 * Special Projects
 * Others
+* Investment Losses
 
 Income categories:
 
@@ -81,6 +82,7 @@ Income categories:
 * Fees
 * Snacktime
 * Others
+* Investment Returns
 
 Transaction subcategories do not alter History storage: month-level income and expense breakdowns remain aggregated by these parent categories.
 

@@ -35,9 +35,11 @@ class CategorySeederTest extends TestCase
             'name' => 'Reimbursement',
             'type' => 'income',
         ]);
+        $this->assertDatabaseHas('categories', ['name' => 'Investment Losses', 'type' => 'expense']);
+        $this->assertDatabaseHas('categories', ['name' => 'Investment Returns', 'type' => 'income']);
         $this->assertDatabaseMissing('categories', ['name' => 'Other']);
         $this->assertDatabaseMissing('categories', ['name' => 'Modified Bal.']);
-        $this->assertDatabaseCount('categories', 35);
+        $this->assertDatabaseCount('categories', 37);
 
         $foodId = (int) Category::query()
             ->where('name', 'Food')
@@ -69,5 +71,19 @@ class CategorySeederTest extends TestCase
             'category_id' => $interestId,
             'name' => 'Ryt',
         ]);
+    }
+
+    public function test_the_investment_category_migration_updates_an_existing_catalogue(): void
+    {
+        $salary = Category::query()->create(['name' => 'Salary', 'type' => 'income']);
+        $migration = require database_path('migrations/2026_12_06_000025_add_investment_categories.php');
+
+        $migration->up();
+        $migration->up();
+
+        $this->assertDatabaseHas('categories', ['id' => $salary->id, 'name' => 'Salary', 'type' => 'income']);
+        $this->assertDatabaseHas('categories', ['name' => 'Investment Losses', 'type' => 'expense']);
+        $this->assertDatabaseHas('categories', ['name' => 'Investment Returns', 'type' => 'income']);
+        $this->assertDatabaseCount('categories', 3);
     }
 }

@@ -27,6 +27,7 @@ class CategoryCatalog
         ['id' => 17, 'name' => 'Payments'],
         ['id' => 18, 'name' => 'Special Projects'],
         ['id' => 19, 'name' => 'Others'],
+        ['id' => 36, 'name' => 'Investment Losses'],
     ];
 
     private const INCOME_CATEGORIES = [
@@ -45,6 +46,7 @@ class CategoryCatalog
         ['id' => 32, 'name' => 'Fees'],
         ['id' => 33, 'name' => 'Snacktime'],
         ['id' => 34, 'name' => 'Others'],
+        ['id' => 37, 'name' => 'Investment Returns'],
     ];
 
     public static function forType(string $type): Collection
